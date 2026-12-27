@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
-import { gathered } from '../lib/screen'
+import { gathered, rtcConfig } from '../lib/screen'
 import type { Account } from '../lib/data'
 
 export type Signal = { type: 'join' | 'offer' | 'answer' | 'leave'; from: string; sdp?: RTCSessionDescriptionInit }
@@ -39,7 +39,7 @@ export default function CallPanel({ account, compact, ready, send: emit, signal 
 
   function connect() {
     drop()
-    const pc = (peer.current = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }))
+    const pc = (peer.current = new RTCPeerConnection(rtcConfig))
     stream.current!.getTracks().forEach((t) => pc.addTrack(t, stream.current!))
     pc.ontrack = (e) => { if (theirs.current) theirs.current.srcObject = e.streams[0] }
     pc.onconnectionstatechange = () => {

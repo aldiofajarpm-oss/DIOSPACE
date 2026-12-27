@@ -134,6 +134,7 @@ export default function Watch({ account }: { account: Account }) {
     const capture = v?.captureStream ?? v?.mozCaptureStream
     if (!capture) return setError('Browser ini belum bisa mengalirkan video. Pakai Chrome di Android atau laptop.')
     share.stop()
+    wasSharing.current = false // supaya video baru tidak ikut terhapus saat ganti video
     setError('')
     const next = URL.createObjectURL(f)
     setLocalUrl(next)
@@ -390,6 +391,7 @@ export default function Watch({ account }: { account: Account }) {
       </div>
       <h1 className="font-headline text-headline-md">Watch Together</h1>
       {error && <p role="alert" className="px-lg py-md rounded-md bg-warning-container text-on-warning-container">{error}</p>}
+      {share.failed && <p role="alert" className="px-lg py-md rounded-md bg-warning-container text-on-warning-container">Video tidak bisa tersambung ke pasangan. Coba pakai Wi-Fi yang sama atau ganti jaringan.</p>}
       {dim && <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/80 pointer-events-none" />}
       <CallPanel compact account={account} ready={online} signal={callSignal}
         send={(payload) => void channel.current?.send({ type: 'broadcast', event: 'call', payload })} />

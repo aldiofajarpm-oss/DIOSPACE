@@ -50,3 +50,6 @@ export const filePlayer = (v: () => HTMLVideoElement) => ({
   loadVideoById(src: string, t: number) { v().src = src; v().currentTime = t; this.playVideo() },
   cueVideoById(src: string, t: number) { v().src = src; v().currentTime = t },
 })
+
+export const BUCKET = 'dio-private-media'
+export const uploadPath = (source: string) => (source.startsWith('upload:') ? source.slice(7) : null)

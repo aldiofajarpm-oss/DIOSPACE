@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Account } from '../lib/data'
+import YouTubeSearch from '../components/YouTubeSearch'
 import { useScreenShare } from '../lib/screen'
-import { clock, filePlayer, fileUrl, positionAt, youtubeId, type Room } from '../lib/watch'
+import { BUCKET, uploadPath, clock, filePlayer, fileUrl, positionAt, youtubeId, type Room } from '../lib/watch'
 
 type Msg = { id: string; sender_id: string; body: string | null }
+const CARDS = [
+  'Momen apa yang bikin kamu pertama kali yakin sama aku?',
+  'Hal kecil dari aku yang paling kamu kangenin?',
+  'Kalau besok kita bisa ketemu, mau ngapain seharian?',
+  'Lagu apa yang ngingetin kamu sama kita?',
+  'Apa yang lagi pengen kamu dengar dari aku?',
+  'Tempat mana yang paling pengen kamu datangi bareng?',
+  'Kapan terakhir kali aku bikin kamu senyum?',
+  'Satu hal yang mau kamu perbaiki bareng tahun depan?',
+]
 type Item = { id: string; title: string; source_url: string }
 const COLS = 'id, source_url, playback_state, current_time_seconds, last_synced_at'
 
@@ -34,6 +45,10 @@ export default function Watch({ account }: { account: Account }) {
   const [text, setText] = useState('')
   const [hearts, setHearts] = useState<{ id: number; emoji: string; left: number }[]>([])
   const conversation = useRef('')
+  const [dim, setDim] = useState(false)
+  const [card, setCard] = useState<number | null>(null)
+  const [signed, setSigned] = useState({ source: '', url: '' })
+  const [uploading, setUploading] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const player = useRef<any>(null)
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null)
@@ -64,6 +79,13 @@ export default function Watch({ account }: { account: Account }) {
   function react(emoji: string) {
     float(emoji)
     void channel.current?.send({ type: 'broadcast', event: 'reaction', payload: { emoji } })
+  }
+
+  function draw() {
+    let next = Math.floor(Math.random() * (CARDS.length - 1))
+    if (card !== null && next >= card) next++
+    setCard(next)
+    void channel.current?.send({ type: 'broadcast', event: 'card', payload: { index: next } })
   }
 
   async function send(e: FormEvent) {
@@ -135,6 +157,7 @@ export default function Watch({ account }: { account: Account }) {
     const timer = window.setInterval(() => { void load(); void loadChat() }, 4000)
     const ch = supabase.channel(`space:${account.spaceId}`, { config: { private: true } })
       .on('broadcast', { event: 'watch' }, () => void load())
+      .on('broadcast', { event: 'card' }, (m: any) => setCard(Number(m.payload?.index)))
       .on('broadcast', { event: 'rtc' }, (m: any) => share.onSignal(m.payload))
       .on('broadcast', { event: 'message' }, () => void loadChat())
       .on('broadcast', { event: 'reaction' }, (m: any) => float(String(m.payload?.emoji).slice(0, 4)))
@@ -184,11 +207,35 @@ export default function Watch({ account }: { account: Account }) {
     return () => { dead = true; yt.current?.destroy(); yt.current = null }
   }, [push])
 
+  // Video upload bersifat privat, jadi diputar lewat link sementara.
+  useEffect(() => {
+    const source = room?.source_url ?? ''
+    const path = uploadPath(source)
+    if (!path) return
+    void supabase.storage.from(BUCKET).createSignedUrl(path, 6 * 3600).then(({ data, error }) => {
+      if (error) setError('Video upload tidak bisa dibuka.')
+      else setSigned({ source, url: data.signedUrl })
+    })
+  }, [room?.source_url])
+
+  async function upload(f: File) {
+    if (!room) return
+    const ext = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }[f.type]
+    if (!ext) return setError('Format harus MP4, WebM, atau MOV.')
+    setUploading(true)
+    setError('')
+    const path = `${account.spaceId}/${account.me.id}/${crypto.randomUUID()}.${ext}`
+    const { error } = await supabase.storage.from(BUCKET).upload(path, f, { contentType: f.type })
+    if (error) setError(`Upload gagal: ${error.message}`)
+    else await open(`upload:${path}`, f.name.slice(0, 200))
+    setUploading(false)
+  }
+
   // Terapkan state room ke pemutar.
   useEffect(() => {
     if (!room?.source_url) return
     const tube = youtubeId(room.source_url)
-    const id = tube ?? fileUrl(room.source_url)
+    const id = tube ?? fileUrl(room.source_url) ?? (signed.source === room.source_url ? signed.url : null)
     if (!id || (tube && !ready)) return
     const p = tube ? yt.current : file.current
     if (player.current !== p) player.current?.pauseVideo()
@@ -209,7 +256,7 @@ export default function Watch({ account }: { account: Account }) {
     if (changed ? drift > 1 : playing && drift > 3) p.seekTo(at, true)
     if (playing) p.playVideo()
     else if (changed) p.pauseVideo()
-  }, [room, ready])
+  }, [room, ready, signed])
 
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -228,9 +275,23 @@ export default function Watch({ account }: { account: Account }) {
     const r = latest.current
     if (!r) return
     share.stop()
-    const { error } = await supabase.from('watch_rooms').update({ source_url: source, source_type: youtubeId(source) ? 'youtube' : 'external' }).eq('id', r.id)
+    const { error } = await supabase.from('watch_rooms').update({ source_url: source, source_type: youtubeId(source) ? 'youtube' : uploadPath(source) ? 'upload' : 'external' }).eq('id', r.id)
     if (error) return setError(error.message)
     await push('playing', 0)
+  }
+
+  const stage = useRef<HTMLDivElement>(null)
+  const [big, setBig] = useState(false)
+  useEffect(() => {
+    const exit = () => { if (!document.fullscreenElement) setBig(false) }
+    document.addEventListener('fullscreenchange', exit)
+    return () => document.removeEventListener('fullscreenchange', exit)
+  }, [])
+  function resize() {
+    // iPhone tidak punya fullscreen untuk elemen, jadi tampilan penuh CSS tetap dipakai.
+    if (big && document.fullscreenElement) void document.exitFullscreen()
+    else if (!big) void stage.current?.requestFullscreen?.()?.catch(() => {})
+    setBig(!big)
   }
 
   async function add(e: FormEvent) {
@@ -238,22 +299,40 @@ export default function Watch({ account }: { account: Account }) {
     const id = youtubeId(url)
     const source = id ? `https://www.youtube.com/watch?v=${id}` : fileUrl(url)
     if (!source) return setError('Pakai link YouTube atau link video langsung (https, berakhiran .mp4 / .webm).')
-    if (!room) return
     let title = id ? `Video YouTube (${id})` : source.split('?')[0].split('/').pop()!.slice(0, 200)
     if (id) try {
       const info = await (await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(source)}`)).json()
       if (info.title) title = String(info.title).slice(0, 200)
     } catch { /* pakai judul cadangan */ }
+    await open(source, title)
+    setUrl('')
+  }
+
+  async function open(source: string, title: string) {
+    if (!room) return
+    const id = youtubeId(source)
     const { error } = await supabase.from('watch_queue').insert({
-      watch_room_id: room.id, added_by: account.me.id, source_type: id ? 'youtube' : 'external', source_url: source, title,
+      watch_room_id: room.id, added_by: account.me.id, source_type: id ? 'youtube' : uploadPath(source) ? 'upload' : 'external', source_url: source, title,
     })
     if (error) return setError(error.message)
-    setUrl('')
     setError('')
     await choose(source)
   }
 
   async function remove(itemId: string) {
+    const source = queue.find((i) => i.id === itemId)?.source_url ?? ''
+    const path = uploadPath(source)
+    // Hanya pengunggah yang boleh menghapus, supaya filenya tidak tertinggal.
+    if (path && path.split('/')[1] !== account.me.id) return setError('Hanya yang mengunggah yang bisa menghapus video ini.')
+    if (path) {
+      const gone = await supabase.storage.from(BUCKET).remove([path])
+      if (gone.error) return setError(gone.error.message)
+      if (latest.current?.source_url === source) {
+        player.current?.pauseVideo()
+        video.current?.removeAttribute('src')
+        await supabase.from('watch_rooms').update({ source_url: null }).eq('id', latest.current.id)
+      }
+    }
     const { error } = await supabase.from('watch_queue').delete().eq('id', itemId)
     if (error) return setError(error.message)
     await load()
@@ -268,16 +347,17 @@ export default function Watch({ account }: { account: Account }) {
   return (
     <div className="relative flex-1 min-w-0 flex flex-col gap-md p-lg pb-3xl text-rose-50 bg-linear-to-b from-[#2a0a1e] via-[#4a1030] to-[#1a0612]">
       <style>{'@keyframes naik{from{transform:translateY(0);opacity:1}to{transform:translateY(-60vh);opacity:0}}'}</style>
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-50">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-[60]">
         {hearts.map((h) => (
           <span key={h.id} className="heart absolute bottom-24 text-4xl" style={{ left: `${h.left}%`, animation: 'naik 2.5s ease-out forwards' }}>{h.emoji}</span>
         ))}
       </div>
       <h1 className="font-headline text-headline-md">Watch Together</h1>
       {error && <p role="alert" className="px-lg py-md rounded-md bg-warning-container text-on-warning-container">{error}</p>}
-      <div className="relative aspect-video rounded-2xl overflow-hidden bg-black ring-1 ring-rose-300/40 shadow-[0_0_40px_rgba(244,114,182,0.35)]">
+      {dim && <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/80 pointer-events-none" />}
+      <div ref={stage} className={big ? 'fixed inset-0 z-50 bg-black' : 'relative z-[45] aspect-video rounded-2xl overflow-hidden bg-black ring-1 ring-rose-300/40 shadow-[0_0_40px_rgba(244,114,182,0.35)]'}>
         <div ref={box} className={`absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full ${youtubeId(room?.source_url ?? '') ? '' : 'invisible'}`} />
-        <video ref={video} playsInline className={`absolute inset-0 w-full h-full ${fileUrl(room?.source_url ?? '') ? '' : 'hidden'}`}
+        <video ref={video} playsInline className={`absolute inset-0 w-full h-full ${fileUrl(room?.source_url ?? '') || uploadPath(room?.source_url ?? '') ? '' : 'hidden'}`}
           onEnded={() => { if (latest.current?.playback_state === 'playing') void push('ended', video.current!.duration) }}
           onError={() => setError('Video dari link ini tidak bisa diputar.')} />
         {/* Menahan sentuhan langsung ke YouTube agar tidak keluar dari sinkron. */}
@@ -291,7 +371,20 @@ export default function Watch({ account }: { account: Account }) {
         )}
         <video ref={screenVideo} autoPlay playsInline controls={Boolean(share.remote)} aria-label="Layar yang dibagikan"
           className={`absolute inset-0 w-full h-full bg-black ${screen ? '' : 'hidden'}`} />
+        <button type="button" onClick={resize} className="absolute top-2 right-2 z-10 px-md py-sm rounded-full bg-black/60 text-white font-label text-label-md">
+          {big ? 'Kecilkan' : 'Perbesar'}
+        </button>
       </div>
+      <div className="relative z-[45] flex justify-center gap-sm">
+        <button type="button" className={btn} aria-pressed={dim} onClick={() => setDim(!dim)}>{dim ? 'Nyalakan lampu' : 'Redupkan lampu'}</button>
+        <button type="button" className={btn} onClick={draw}>Kartu pertanyaan</button>
+      </div>
+      {card !== null && CARDS[card] && (
+        <div role="status" className="relative z-[45] p-lg rounded-2xl bg-rose-950 border border-rose-300/30 text-center">
+          <p className="font-title text-title-md">{CARDS[card]}</p>
+          <button type="button" className="mt-sm underline text-body-sm" onClick={() => setCard(null)}>Tutup</button>
+        </div>
+      )}
       <button type="button" className={btn} onClick={() => (share.local ? share.stop() : void shareScreen())}>
         {share.local ? 'Berhenti share screen' : 'Share screen'}
       </button>
@@ -307,11 +400,17 @@ export default function Watch({ account }: { account: Account }) {
         <button type="button" className={btn} disabled={!has} onClick={() => void push(playing ? 'playing' : 'paused', now() + 10)}>+10s</button>
         <span className="ml-auto font-label text-label-sm">{clock(time)} / {clock(duration)}</span>
       </div>
+      <YouTubeSearch onPick={(source, title) => void open(source, title)} />
       <form onSubmit={add} className="flex gap-sm">
         <input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link YouTube atau .mp4"
           aria-label="Link video" className="flex-1 min-w-0 px-md py-sm rounded-md bg-white/10 border border-rose-300/30 placeholder:text-rose-200/60" />
         <button type="submit" className={btn}>Buka</button>
       </form>
+      <label className={`${btn} text-center cursor-pointer`}>
+        {uploading ? 'Mengunggah…' : 'Upload video'}
+        <input type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" disabled={uploading}
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
+      </label>
       <ul className="flex flex-col gap-sm">
         {queue.map((item) => (
           <li key={item.id} className="flex items-center gap-sm p-md rounded-2xl bg-white/5 border border-rose-300/20">

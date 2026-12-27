@@ -2,7 +2,7 @@ import type { Profile } from '../lib/data'
 
 // scale = lebar gambar bingkai dibanding diameter foto (dihitung dari lubang tengahnya).
 export const BORDERS: Record<string, { label: string; scale: number }> = {
-  biru: { label: 'Sayap Biru', scale: 2.35 },
+  biru: { label: 'Sayap Biru', scale: 2.06 },
   pink: { label: 'Sayap Pink', scale: 2.17 },
 }
 

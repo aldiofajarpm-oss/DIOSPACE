@@ -5,19 +5,14 @@ import { loadAccount, type Account } from './lib/data'
 import { handleLinkClick, navigate, usePath } from './lib/router'
 import { clearInvite } from './lib/invite'
 import Shell from './components/Shell'
-import Preview from './components/Preview'
 import Login from './pages/Login'
 import Pair from './pages/Pair'
 import Settings from './pages/Settings'
 import Chat from './pages/Chat'
-import Home from './pages/preview/Home'
-import Watch from './pages/preview/Watch'
-import Call from './pages/preview/Call'
-import Memories from './pages/preview/Memories'
+import Home from './pages/Home'
+import Soon from './pages/Soon'
+import Watch from './pages/Watch'
 
-const PAGES: Record<string, () => React.JSX.Element> = {
-  '/': Home, '/watch': Watch, '/call': Call, '/memories': Memories,
-}
 const Center = ({ children }: { children: React.ReactNode }) => (
   <div className="min-h-screen flex flex-col items-center justify-center gap-md p-lg text-center font-body text-body-md">{children}</div>
 )
@@ -77,7 +72,6 @@ export default function App() {
   }
   if (!account.partner) return <Pair account={account} refresh={refresh} />
 
-  const Page = PAGES[path] ?? Home
   return (
     <div onClick={handleLinkClick}>
       <Shell account={account} path={path}>
@@ -85,7 +79,11 @@ export default function App() {
           ? <Settings account={account} email={session.user.email ?? ''} refresh={refresh} />
           : path === '/messages'
             ? <Chat account={account} />
-            : <Preview><Page /></Preview>}
+            : path === '/watch'
+              ? <Watch account={account} />
+              : path === '/call' || path === '/memories'
+                ? <Soon />
+                : <Home account={account} />}
       </Shell>
     </div>
   )

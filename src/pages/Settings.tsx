@@ -2,8 +2,6 @@ import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Account } from '../lib/data'
 import Avatar from '../components/Avatar'
-import Preview from '../components/Preview'
-import SettingsRest from './preview/SettingsRest'
 
 export default function Settings({ account, email, refresh }: { account: Account; email: string; refresh: () => Promise<void> }) {
   const [name, setName] = useState(account.me.display_name ?? '')
@@ -57,7 +55,6 @@ export default function Settings({ account, email, refresh }: { account: Account
         </section>
         {message && <p role="status" className="font-body text-body-sm">{message}</p>}
       </div>
-      <Preview><div className="p-lg md:p-2xl w-full max-w-7xl"><SettingsRest /></div></Preview>
     </>
   )
 }

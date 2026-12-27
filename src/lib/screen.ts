@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export type Signal = { type: 'join' | 'offer' | 'answer' | 'stop'; sid?: string; sdp?: RTCSessionDescriptionInit }
 
 // Tunggu kandidat jaringan terkumpul, supaya cukup sekali kirim.
-const gathered = (pc: RTCPeerConnection) => new Promise<void>((done) => {
+export const gathered = (pc: RTCPeerConnection) => new Promise<void>((done) => {
   if (pc.iceGatheringState === 'complete') return done()
   pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') done() })
   setTimeout(done, 3000)
@@ -44,8 +44,9 @@ export function useScreenShare(send: (s: Signal) => void) {
     out.current({ type: 'stop' })
   }, [])
 
-  async function start() {
-    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+  async function start(source?: MediaStream) {
+    const s = source ?? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+    stop()
     stream.current = s
     setLocal(s)
     s.getVideoTracks()[0].addEventListener('ended', stop)

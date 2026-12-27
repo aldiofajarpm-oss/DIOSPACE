@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Account } from '../lib/data'
+import CallPanel, { type Signal as CallSignal } from '../components/CallPanel'
 import YouTubeSearch from '../components/YouTubeSearch'
 import { useScreenShare } from '../lib/screen'
 import { BUCKET, uploadPath, clock, filePlayer, fileUrl, positionAt, youtubeId, type Room } from '../lib/watch'
@@ -49,6 +50,8 @@ export default function Watch({ account }: { account: Account }) {
   const [card, setCard] = useState<number | null>(null)
   const [signed, setSigned] = useState({ source: '', url: '' })
   const [uploading, setUploading] = useState(false)
+  const [online, setOnline] = useState(false)
+  const callSignal = useRef<(m: CallSignal) => void>(() => {})
   const box = useRef<HTMLDivElement>(null)
   const player = useRef<any>(null)
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null)
@@ -115,6 +118,36 @@ export default function Watch({ account }: { account: Account }) {
     if (screen) void v.play().catch(() => { v.muted = true; void v.play().catch(() => {}) })
   }, [screen, share.local])
 
+  // Video dari HP dialirkan langsung ke pasangan, tanpa upload.
+  const localVideo = useRef<HTMLVideoElement>(null)
+  const [localUrl, setLocalUrl] = useState('')
+  const sharing = Boolean(share.local)
+  const wasSharing = useRef(false)
+  useEffect(() => {
+    if (wasSharing.current && !sharing) setLocalUrl('')
+    wasSharing.current = sharing
+  }, [sharing])
+  useEffect(() => () => { if (localUrl) URL.revokeObjectURL(localUrl) }, [localUrl])
+
+  async function playLocal(f: File) {
+    const v = localVideo.current as any
+    const capture = v?.captureStream ?? v?.mozCaptureStream
+    if (!capture) return setError('Browser ini belum bisa mengalirkan video. Pakai Chrome di Android atau laptop.')
+    share.stop()
+    setError('')
+    const next = URL.createObjectURL(f)
+    setLocalUrl(next)
+    v.src = next
+    try {
+      await v.play()
+      await share.start(capture.call(v) as MediaStream)
+      if (latest.current?.playback_state === 'playing') await push('paused', player.current?.getCurrentTime() ?? 0)
+    } catch {
+      setLocalUrl('')
+      setError('Video ini tidak bisa diputar di browser. Coba file MP4 (H.264).')
+    }
+  }
+
   async function shareScreen() {
     if (!navigator.mediaDevices?.getDisplayMedia) return setError('HP/browser ini tidak bisa share screen. Pakai Chrome atau Edge di laptop.')
     try {
@@ -158,12 +191,14 @@ export default function Watch({ account }: { account: Account }) {
     const ch = supabase.channel(`space:${account.spaceId}`, { config: { private: true } })
       .on('broadcast', { event: 'watch' }, () => void load())
       .on('broadcast', { event: 'card' }, (m: any) => setCard(Number(m.payload?.index)))
+      .on('broadcast', { event: 'call' }, (m: any) => callSignal.current(m.payload))
       .on('broadcast', { event: 'rtc' }, (m: any) => share.onSignal(m.payload))
       .on('broadcast', { event: 'message' }, () => void loadChat())
       .on('broadcast', { event: 'reaction' }, (m: any) => float(String(m.payload?.emoji).slice(0, 4)))
     channel.current = ch
     void supabase.realtime.setAuth().then(() => { if (channel.current === ch) ch.subscribe((status) => {
       // Kalau pasangan sedang share screen, minta disambungkan.
+      setOnline(status === 'SUBSCRIBED')
       if (status === 'SUBSCRIBED') void ch.send({ type: 'broadcast', event: 'rtc', payload: { type: 'join' } })
     }) })
     return () => {
@@ -222,6 +257,7 @@ export default function Watch({ account }: { account: Account }) {
     if (!room) return
     const ext = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }[f.type]
     if (!ext) return setError('Format harus MP4, WebM, atau MOV.')
+    if (f.size > 50 * 1024 * 1024) return setError('Di atas 50 MB tidak bisa diupload di paket gratis. Pakai "Putar dari HP".')
     setUploading(true)
     setError('')
     const path = `${account.spaceId}/${account.me.id}/${crypto.randomUUID()}.${ext}`
@@ -290,7 +326,7 @@ export default function Watch({ account }: { account: Account }) {
   function resize() {
     // iPhone tidak punya fullscreen untuk elemen, jadi tampilan penuh CSS tetap dipakai.
     if (big && document.fullscreenElement) void document.exitFullscreen()
-    else if (!big) void stage.current?.requestFullscreen?.()?.catch(() => {})
+    else if (!big) void document.documentElement.requestFullscreen?.()?.catch(() => {})
     setBig(!big)
   }
 
@@ -355,6 +391,8 @@ export default function Watch({ account }: { account: Account }) {
       <h1 className="font-headline text-headline-md">Watch Together</h1>
       {error && <p role="alert" className="px-lg py-md rounded-md bg-warning-container text-on-warning-container">{error}</p>}
       {dim && <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/80 pointer-events-none" />}
+      <CallPanel compact account={account} ready={online} signal={callSignal}
+        send={(payload) => void channel.current?.send({ type: 'broadcast', event: 'call', payload })} />
       <div ref={stage} className={big ? 'fixed inset-0 z-50 bg-black' : 'relative z-[45] aspect-video rounded-2xl overflow-hidden bg-black ring-1 ring-rose-300/40 shadow-[0_0_40px_rgba(244,114,182,0.35)]'}>
         <div ref={box} className={`absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full ${youtubeId(room?.source_url ?? '') ? '' : 'invisible'}`} />
         <video ref={video} playsInline className={`absolute inset-0 w-full h-full ${fileUrl(room?.source_url ?? '') || uploadPath(room?.source_url ?? '') ? '' : 'hidden'}`}
@@ -370,7 +408,9 @@ export default function Watch({ account }: { account: Account }) {
           </button>
         )}
         <video ref={screenVideo} autoPlay playsInline controls={Boolean(share.remote)} aria-label="Layar yang dibagikan"
-          className={`absolute inset-0 w-full h-full bg-black ${screen ? '' : 'hidden'}`} />
+          className={`absolute inset-0 w-full h-full bg-black ${screen && !localUrl ? '' : 'hidden'}`} />
+        <video ref={localVideo} controls playsInline aria-label="Video dari perangkat"
+          className={`absolute inset-0 w-full h-full bg-black ${localUrl ? '' : 'hidden'}`} />
         <button type="button" onClick={resize} className="absolute top-2 right-2 z-10 px-md py-sm rounded-full bg-black/60 text-white font-label text-label-md">
           {big ? 'Kecilkan' : 'Perbesar'}
         </button>
@@ -386,8 +426,13 @@ export default function Watch({ account }: { account: Account }) {
         </div>
       )}
       <button type="button" className={btn} onClick={() => (share.local ? share.stop() : void shareScreen())}>
-        {share.local ? 'Berhenti share screen' : 'Share screen'}
+        {share.local ? 'Berhenti berbagi' : 'Share screen'}
       </button>
+      <label className={`${btn} text-center cursor-pointer`}>
+        Putar dari HP (tanpa upload)
+        <input type="file" accept="video/*" className="sr-only" aria-label="Putar dari HP"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void playLocal(f) }} />
+      </label>
       <input className="accent-rose-400" type="range" aria-label="Geser video" min={0} max={duration || 0} step={1} value={time} disabled={!has}
         onChange={(e) => { const v = Number(e.target.value); setTime(v); player.current?.seekTo(v, true) }}
         onPointerUp={(e) => void push(playing ? 'playing' : 'paused', Number(e.currentTarget.value))}
@@ -408,7 +453,7 @@ export default function Watch({ account }: { account: Account }) {
       </form>
       <label className={`${btn} text-center cursor-pointer`}>
         {uploading ? 'Mengunggah…' : 'Upload video'}
-        <input type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" disabled={uploading}
+        <input type="file" aria-label="Upload video" accept="video/mp4,video/webm,video/quicktime" className="sr-only" disabled={uploading}
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
       </label>
       <ul className="flex flex-col gap-sm">

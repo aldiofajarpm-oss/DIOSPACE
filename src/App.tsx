@@ -11,6 +11,7 @@ import Settings from './pages/Settings'
 import Chat from './pages/Chat'
 import Home from './pages/Home'
 import Soon from './pages/Soon'
+import Call from './pages/Call'
 import Watch from './pages/Watch'
 
 const Center = ({ children }: { children: React.ReactNode }) => (
@@ -81,7 +82,9 @@ export default function App() {
             ? <Chat account={account} />
             : path === '/watch'
               ? <Watch account={account} />
-              : path === '/call' || path === '/memories'
+              : path === '/call'
+                ? <Call account={account} />
+                : path === '/memories'
                 ? <Soon />
                 : <Home account={account} />}
       </Shell>

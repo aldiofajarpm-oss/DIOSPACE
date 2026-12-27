@@ -35,7 +35,7 @@ export default function Pair({ account, refresh }: { account: Account; refresh: 
   const input = 'w-full px-md py-sm rounded-md bg-surface-elevated border border-border-subtle text-on-surface font-body text-body-md'
   return (
     <div className="min-h-screen flex items-center justify-center p-lg">
-      <div className="w-full max-w-md flex flex-col gap-lg">
+      <div className="w-full max-w-[28rem] flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg text-on-surface">Hubungkan pasanganmu</h1>
         <section className={card}>
           <h2 className="font-title text-title-md">Undang pasangan</h2>

@@ -1,7 +1,7 @@
 # DIO SPACE
 
 ## Setup
-1. Supabase SQL Editor: jalankan `supabase/migrations/002_fixes.sql` (001 sudah dijalankan).
+1. Supabase SQL Editor: jalankan `supabase/migrations/002_fixes.sql`, lalu `003_bingkai_dan_kunci.sql` (001 sudah dijalankan).
 2. Supabase > Authentication > URL Configuration: isi Site URL dengan domain Vercel, tambahkan
    `http://localhost:5173` dan domain Vercel di Redirect URLs.
 3. Google Cloud Console: Authorized redirect URI =

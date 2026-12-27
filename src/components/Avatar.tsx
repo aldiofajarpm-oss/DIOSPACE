@@ -2,8 +2,8 @@ import type { Profile } from '../lib/data'
 
 // scale = lebar gambar bingkai dibanding diameter foto (dihitung dari lubang tengahnya).
 export const BORDERS: Record<string, { label: string; scale: number }> = {
-  biru: { label: 'Sayap Biru', scale: 2.38 },
-  pink: { label: 'Sayap Pink', scale: 2.27 },
+  biru: { label: 'Sayap Biru', scale: 2.35 },
+  pink: { label: 'Sayap Pink', scale: 2.17 },
 }
 
 export default function Avatar({ profile, className = 'w-9 h-9' }: { profile: Profile; className?: string }) {
@@ -17,7 +17,7 @@ export default function Avatar({ profile, className = 'w-9 h-9' }: { profile: Pr
           : name.slice(0, 1).toUpperCase()}
       </div>
       {border && (
-        <img src={`/borders/${profile.avatar_border}.webp`} alt="" aria-hidden="true" style={{ width: `${border.scale * 100}%` }}
+        <img src={`/borders/${profile.avatar_border}.webp?v=2`} alt="" aria-hidden="true" style={{ width: `${border.scale * 100}%` }}
           className="pointer-events-none absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2" />
       )}
     </div>

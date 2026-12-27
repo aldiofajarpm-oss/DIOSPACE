@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Account } from '../lib/data'
 import CallPanel, { type Signal as CallSignal } from '../components/CallPanel'
+import Avatar from '../components/Avatar'
 import YouTubeSearch from '../components/YouTubeSearch'
 import { useScreenShare } from '../lib/screen'
 import { BUCKET, uploadPath, clock, filePlayer, fileUrl, positionAt, youtubeId, type Room } from '../lib/watch'
@@ -19,7 +20,8 @@ const CARDS = [
 ]
 const WALLS = [['normal', 'Normal'], ['peluk', 'Peluk'], ['stiker', 'Stiker'], ['awan', 'Awan']]
 type Item = { id: string; title: string; source_url: string }
-const COLS = 'id, source_url, playback_state, current_time_seconds, last_synced_at'
+const BASE_COLS = 'id, source_url, playback_state, current_time_seconds, last_synced_at'
+const COLS = `${BASE_COLS}, locked_by`
 
 let api: Promise<any> | null = null
 function loadYouTube() {
@@ -133,7 +135,30 @@ export default function Watch({ account }: { account: Account }) {
     }, 4000)
     return () => window.clearInterval(t)
   }, [])
+  const lockedBy = room?.locked_by ?? null
+  const lockedByMe = lockedBy === account.me.id
+  const lockedOut = !inRoom && lockedBy !== null && !lockedByMe
+
+  async function setLock(on: boolean) {
+    const r = latest.current
+    if (!r) return
+    const { error } = await supabase.from('watch_rooms').update({ locked_by: on ? account.me.id : null }).eq('id', r.id)
+    if (error) return setError(['PGRST204', '42703'].includes(error.code)
+      ? 'Kunci belum aktif. Jalankan SQL 003_bingkai_dan_kunci.sql di Supabase.' : error.message)
+    setError('')
+    await load()
+    notify()
+  }
+
+  // Kunci dilepas kalau pengunci pindah halaman.
+  useEffect(() => () => {
+    const r = latest.current
+    if (r?.locked_by === account.me.id) void supabase.from('watch_rooms').update({ locked_by: null }).eq('id', r.id).then(() => {})
+  }, [account.me.id])
+
   function toggleRoom() {
+    if (lockedOut) return
+    if (inRoom && lockedByMe) void setLock(false)
     inside.current = !inRoom
     setInRoom(!inRoom)
     here(!inRoom)
@@ -206,18 +231,21 @@ export default function Watch({ account }: { account: Account }) {
   const seq = useRef(0)
   const load = useCallback(async () => {
     const turn = ++seq.current
-    const find = () => supabase.from('watch_rooms').select(COLS)
+    const find = (cols: string = COLS) => supabase.from('watch_rooms').select(cols)
       .eq('space_id', account.spaceId!).eq('status', 'active')
       .order('created_at').limit(1).maybeSingle()
+    let cols: string = COLS
     let res = await find()
+    // Kolom kunci belum ada kalau SQL 003 belum dijalankan.
+    if (res.error?.code === '42703') res = await find((cols = BASE_COLS))
     if (!res.error && !res.data) {
       const made = await supabase.from('watch_rooms').insert({ space_id: account.spaceId!, created_by: account.me.id })
       if (made.error) return setError(made.error.message)
-      res = await find()
+      res = await find(cols)
     }
     if (res.error || !res.data) return setError(res.error?.message ?? 'Room tidak ditemukan')
     if (turn !== seq.current) return
-    const next = res.data as Room
+    const next = res.data as unknown as Room
     latest.current = next
     setRoom(next)
     const q = await supabase.from('watch_queue').select('id, title, source_url')
@@ -432,7 +460,7 @@ export default function Watch({ account }: { account: Account }) {
   const btn = 'px-md py-sm rounded-full bg-white/10 border border-rose-300/30 font-label text-label-lg disabled:opacity-40'
 
   return (
-    <div className={`${inRoom ? 'fixed inset-0 z-[55] overflow-y-auto [&>*]:shrink-0 bg-cover bg-center' : 'relative flex-1 min-w-0'} ${!inRoom || wall === 'normal' ? 'bg-linear-to-b from-[#2a0a1e] via-[#4a1030] to-[#1a0612]' : ''} flex flex-col gap-md p-lg pb-3xl text-rose-50`}
+    <div className={`${inRoom ? 'fixed inset-0 z-[55] overflow-y-auto [&>*]:shrink-0 bg-cover bg-center px-lg' : 'relative flex-1 min-w-0 p-lg'} ${!inRoom || wall === 'normal' ? 'bg-linear-to-b from-[#2a0a1e] via-[#4a1030] to-[#1a0612]' : ''} flex flex-col gap-md pb-3xl text-rose-50`}
       style={inRoom && wall !== 'normal' ? { backgroundImage: `url(${import.meta.env.BASE_URL}wallpapers/${wall}.jpg)` } : undefined}>
       <style>{'@keyframes naik{from{transform:translateY(0);opacity:1}to{transform:translateY(-60vh);opacity:0}}'}</style>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-[60]">
@@ -442,12 +470,30 @@ export default function Watch({ account }: { account: Account }) {
       </div>
       <div className="-order-3 flex items-center gap-sm">
         <h1 className="flex-1 font-headline text-headline-md">{inRoom ? 'Ruang Nonton' : 'Watch Together'}</h1>
-        <button type="button" className="px-md py-sm rounded-full bg-black/40 border border-rose-300/30 font-label text-label-lg" onClick={toggleRoom}>{inRoom ? 'Keluar' : 'Masuk ruangan'}</button>
+        <button type="button" className="px-md py-sm rounded-full bg-black/40 border border-rose-300/30 font-label text-label-lg" disabled={lockedOut} onClick={toggleRoom}>{inRoom ? 'Keluar' : lockedOut ? '🔒 Terkunci' : 'Masuk ruangan'}</button>
       </div>
       <div role="status" className="-order-3 flex items-center gap-sm text-body-sm">
         <span className="flex-1">{partnerIn ? '🟢 Pasanganmu ada di ruangan' : '⚪ Pasanganmu belum masuk'}</span>
         {inRoom && !partnerIn && <button type="button" className="underline" onClick={() => void invite()}>Ajak masuk</button>}
       </div>
+      {lockedOut && <p role="status" className="-order-3 text-body-sm">{account.partner?.display_name || 'Pasanganmu'} mengunci ruangan ini.</p>}
+      {inRoom && <section aria-label="Orang di ruangan" className="-order-3 flex flex-col items-center gap-sm">
+        <div className="flex items-center gap-sm self-stretch">
+          <p className="flex-1 font-label text-label-lg">{partnerIn ? 2 : 1} orang di ruangan</p>
+          <button type="button" aria-pressed={lockedBy !== null} disabled={!room || (lockedBy !== null && !lockedByMe)} onClick={() => void setLock(!lockedByMe)}
+            className="px-md py-sm rounded-full bg-black/40 border border-rose-300/30 font-label text-label-md disabled:opacity-50">
+            {lockedByMe ? '🔒 Buka kunci' : lockedBy ? '🔒 Dikunci pasangan' : '🔓 Kunci ruangan'}
+          </button>
+        </div>
+        <ul className="flex justify-center gap-3xl">
+          {[account.me, ...(partnerIn && account.partner ? [account.partner] : [])].map((p) => (
+            <li key={p.id} className="flex w-32 flex-col items-center">
+              <div className="flex h-28 items-center justify-center"><Avatar profile={p} className="w-12 h-12" /></div>
+              <span className="max-w-full truncate font-label text-label-md">{p.id === account.me.id ? 'Kamu' : p.display_name}</span>
+            </li>
+          ))}
+        </ul>
+      </section>}
       {inRoom && <div className="-order-3 flex gap-sm overflow-x-auto" aria-label="Latar ruangan">
         {WALLS.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={wall === id} onClick={() => pickWall(id)}
@@ -459,7 +505,7 @@ export default function Watch({ account }: { account: Account }) {
       {dim && <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/80 pointer-events-none" />}
       <CallPanel compact account={account} ready={online} signal={callSignal}
         send={(payload) => void channel.current?.send({ type: 'broadcast', event: 'call', payload })} />
-      <div ref={stage} className={big ? 'fixed inset-0 z-50 bg-black' : '-order-2 relative z-[45] aspect-video rounded-2xl overflow-hidden bg-black ring-1 ring-rose-300/40 shadow-[0_0_40px_rgba(244,114,182,0.35)]'}>
+      <div ref={stage} className={big ? 'fixed inset-0 z-50 bg-black' : `${inRoom ? '-order-4 sticky top-0 z-[46] -mx-lg' : '-order-2 relative z-[45] rounded-2xl'} aspect-video overflow-hidden bg-black ring-1 ring-rose-300/40 shadow-[0_0_40px_rgba(244,114,182,0.35)]`}>
         <div ref={box} className={`absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full ${youtubeId(room?.source_url ?? '') ? '' : 'invisible'}`} />
         <video ref={video} playsInline className={`absolute inset-0 w-full h-full ${fileUrl(room?.source_url ?? '') || uploadPath(room?.source_url ?? '') ? '' : 'hidden'}`}
           onEnded={() => { if (latest.current?.playback_state === 'playing') void push('ended', video.current!.duration) }}

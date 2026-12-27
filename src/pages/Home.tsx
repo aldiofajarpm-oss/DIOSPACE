@@ -17,7 +17,7 @@ export default function Home({ account }: { account: Account }) {
   return (
     <div className="w-full max-w-[32rem] mx-auto p-lg flex flex-col gap-xl">
       <header className="flex flex-col items-center gap-md pt-xl text-center">
-        <div className="flex -space-x-3">
+        <div className={`flex ${account.me.avatar_border || partner.avatar_border ? 'gap-[90px] py-xl' : '-space-x-3'}`}>
           <Avatar profile={account.me} className="w-16 h-16" />
           <Avatar profile={partner} className="w-16 h-16" />
         </div>

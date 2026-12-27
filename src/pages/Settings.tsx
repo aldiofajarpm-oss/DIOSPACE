@@ -7,6 +7,7 @@ export default function Settings({ account, email, refresh }: { account: Account
   const [name, setName] = useState(account.me.display_name ?? '')
   const [message, setMessage] = useState('')
   const partner = account.partner!
+  const [borderNote, setBorderNote] = useState('')
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -16,7 +17,10 @@ export default function Settings({ account, email, refresh }: { account: Account
   }
   async function pickBorder(border: string | null) {
     const { error } = await supabase.from('profiles').update({ avatar_border: border }).eq('id', account.me.id)
-    setMessage(error ? error.message : 'Tersimpan.')
+    // PGRST204 / 42703: kolom avatar_border belum ada di database.
+    setBorderNote(!error ? 'Bingkai tersimpan.'
+      : ['PGRST204', '42703'].includes(error.code) ? 'Bingkai belum aktif. Jalankan supabase/migrations/003_bingkai_dan_kunci.sql di Supabase SQL Editor.'
+      : `Gagal menyimpan bingkai: ${error.message}`)
     if (!error) await refresh()
   }
   async function unpair() {
@@ -46,11 +50,12 @@ export default function Settings({ account, email, refresh }: { account: Account
         </form>
         <section className={card}>
           <h2 className="font-headline text-headline-md">Bingkai avatar</h2>
-          <div className="flex flex-wrap gap-2xl justify-center py-2xl">
+          {borderNote && <p role="status" className="font-body text-body-sm">{borderNote}</p>}
+          <div className="grid grid-cols-3">
             {[null, ...Object.keys(BORDERS)].map((id) => (
               <button key={id ?? 'polos'} type="button" aria-pressed={(account.me.avatar_border ?? null) === id}
-                onClick={() => void pickBorder(id)} className="flex flex-col items-center gap-2xl p-md rounded-md border border-transparent aria-pressed:border-primary">
-                <Avatar profile={{ ...account.me, avatar_border: id }} className="w-14 h-14 mt-lg" />
+                onClick={() => void pickBorder(id)} className="flex min-w-0 flex-col items-center gap-sm py-sm rounded-md border border-transparent aria-pressed:border-primary">
+                <span className="flex h-28 items-center justify-center"><Avatar profile={{ ...account.me, avatar_border: id }} className="w-11 h-11" /></span>
                 <span className="font-label text-label-md">{id ? BORDERS[id].label : 'Polos'}</span>
               </button>
             ))}

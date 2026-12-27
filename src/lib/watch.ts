@@ -4,6 +4,7 @@ export type Room = {
   playback_state: 'playing' | 'paused' | 'buffering' | 'ended'
   current_time_seconds: number
   last_synced_at: string
+  locked_by?: string | null
 }
 
 export function youtubeId(input: string): string | null {

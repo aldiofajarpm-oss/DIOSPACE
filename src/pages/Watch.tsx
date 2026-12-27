@@ -17,6 +17,7 @@ const CARDS = [
   'Kapan terakhir kali aku bikin kamu senyum?',
   'Satu hal yang mau kamu perbaiki bareng tahun depan?',
 ]
+const WALLS = [['normal', 'Normal'], ['peluk', 'Peluk'], ['stiker', 'Stiker'], ['awan', 'Awan']]
 type Item = { id: string; title: string; source_url: string }
 const COLS = 'id, source_url, playback_state, current_time_seconds, last_synced_at'
 
@@ -47,6 +48,16 @@ export default function Watch({ account }: { account: Account }) {
   const [hearts, setHearts] = useState<{ id: number; emoji: string; left: number }[]>([])
   const conversation = useRef('')
   const [dim, setDim] = useState(false)
+  const [inRoom, setInRoom] = useState(false)
+  const [partnerIn, setPartnerIn] = useState(false)
+  const [wall, setWall] = useState(() => {
+    try {
+      const saved = localStorage.getItem('duo-wall')
+      return WALLS.some(([id]) => id === saved) ? saved! : 'normal'
+    } catch { return 'normal' }
+  })
+  const inside = useRef(false)
+  const seen = useRef(0)
   const [card, setCard] = useState<number | null>(null)
   const [signed, setSigned] = useState({ source: '', url: '' })
   const [uploading, setUploading] = useState(false)
@@ -99,6 +110,39 @@ export default function Watch({ account }: { account: Account }) {
       .insert({ conversation_id: conversation.current, sender_id: account.me.id, body })
     if (error) return setError(error.message)
     setText('')
+    await loadChat()
+    void channel.current?.send({ type: 'broadcast', event: 'message', payload: {} })
+  }
+
+  const applyWall = useCallback((name: string) => {
+    if (!WALLS.some(([id]) => id === name)) return
+    setWall(name)
+    try { localStorage.setItem('duo-wall', name) } catch { /* tidak apa-apa */ }
+  }, [])
+  function pickWall(name: string) {
+    applyWall(name)
+    void channel.current?.send({ type: 'broadcast', event: 'wall', payload: { name } })
+  }
+
+  // Kabari pasangan tiap 4 detik selama ada di ruangan.
+  const here = (value: boolean) => void channel.current?.send({ type: 'broadcast', event: 'here', payload: { value } })
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      if (inside.current) here(true)
+      if (Date.now() - seen.current > 10000) setPartnerIn(false)
+    }, 4000)
+    return () => window.clearInterval(t)
+  }, [])
+  function toggleRoom() {
+    inside.current = !inRoom
+    setInRoom(!inRoom)
+    here(!inRoom)
+  }
+  async function invite() {
+    if (!conversation.current) return
+    const { error } = await supabase.from('messages')
+      .insert({ conversation_id: conversation.current, sender_id: account.me.id, body: 'Aku udah di ruang nonton, sini masuk 🎬' })
+    if (error) return setError(error.message)
     await loadChat()
     void channel.current?.send({ type: 'broadcast', event: 'message', payload: {} })
   }
@@ -192,6 +236,12 @@ export default function Watch({ account }: { account: Account }) {
     const ch = supabase.channel(`space:${account.spaceId}`, { config: { private: true } })
       .on('broadcast', { event: 'watch' }, () => void load())
       .on('broadcast', { event: 'card' }, (m: any) => setCard(Number(m.payload?.index)))
+      .on('broadcast', { event: 'wall' }, (m: any) => applyWall(String(m.payload?.name)))
+      .on('broadcast', { event: 'here' }, (m: any) => {
+        const value = Boolean(m.payload?.value)
+        seen.current = value ? Date.now() : 0
+        setPartnerIn(value)
+      })
       .on('broadcast', { event: 'call' }, (m: any) => callSignal.current(m.payload))
       .on('broadcast', { event: 'rtc' }, (m: any) => share.onSignal(m.payload))
       .on('broadcast', { event: 'message' }, () => void loadChat())
@@ -207,7 +257,7 @@ export default function Watch({ account }: { account: Account }) {
       channel.current = null
       void supabase.removeChannel(ch)
     }
-  }, [account.spaceId, load, loadChat, float, share.onSignal])
+  }, [account.spaceId, load, loadChat, float, share.onSignal, applyWall])
 
   // Semua perubahan putar/jeda/geser lewat sini, supaya waktunya dicatat server.
   const push = useCallback(async (state: Room['playback_state'], at: number) => {
@@ -382,20 +432,34 @@ export default function Watch({ account }: { account: Account }) {
   const btn = 'px-md py-sm rounded-full bg-white/10 border border-rose-300/30 font-label text-label-lg disabled:opacity-40'
 
   return (
-    <div className="relative flex-1 min-w-0 flex flex-col gap-md p-lg pb-3xl text-rose-50 bg-linear-to-b from-[#2a0a1e] via-[#4a1030] to-[#1a0612]">
+    <div className={`${inRoom ? 'fixed inset-0 z-[55] overflow-y-auto [&>*]:shrink-0 bg-cover bg-center' : 'relative flex-1 min-w-0'} ${!inRoom || wall === 'normal' ? 'bg-linear-to-b from-[#2a0a1e] via-[#4a1030] to-[#1a0612]' : ''} flex flex-col gap-md p-lg pb-3xl text-rose-50`}
+      style={inRoom && wall !== 'normal' ? { backgroundImage: `url(${import.meta.env.BASE_URL}wallpapers/${wall}.jpg)` } : undefined}>
       <style>{'@keyframes naik{from{transform:translateY(0);opacity:1}to{transform:translateY(-60vh);opacity:0}}'}</style>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-[60]">
         {hearts.map((h) => (
           <span key={h.id} className="heart absolute bottom-24 text-4xl" style={{ left: `${h.left}%`, animation: 'naik 2.5s ease-out forwards' }}>{h.emoji}</span>
         ))}
       </div>
-      <h1 className="font-headline text-headline-md">Watch Together</h1>
+      <div className="-order-3 flex items-center gap-sm">
+        <h1 className="flex-1 font-headline text-headline-md">{inRoom ? 'Ruang Nonton' : 'Watch Together'}</h1>
+        <button type="button" className="px-md py-sm rounded-full bg-black/40 border border-rose-300/30 font-label text-label-lg" onClick={toggleRoom}>{inRoom ? 'Keluar' : 'Masuk ruangan'}</button>
+      </div>
+      <div role="status" className="-order-3 flex items-center gap-sm text-body-sm">
+        <span className="flex-1">{partnerIn ? '🟢 Pasanganmu ada di ruangan' : '⚪ Pasanganmu belum masuk'}</span>
+        {inRoom && !partnerIn && <button type="button" className="underline" onClick={() => void invite()}>Ajak masuk</button>}
+      </div>
+      {inRoom && <div className="-order-3 flex gap-sm overflow-x-auto" aria-label="Latar ruangan">
+        {WALLS.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={wall === id} onClick={() => pickWall(id)}
+            className={`shrink-0 px-md py-sm rounded-full bg-black/40 border font-label text-label-md ${wall === id ? 'border-rose-300' : 'border-transparent'}`}>{label}</button>
+        ))}
+      </div>}
       {error && <p role="alert" className="px-lg py-md rounded-md bg-warning-container text-on-warning-container">{error}</p>}
-      {share.failed && <p role="alert" className="px-lg py-md rounded-md bg-warning-container text-on-warning-container">Video tidak bisa tersambung ke pasangan. Coba pakai Wi-Fi yang sama atau ganti jaringan.</p>}
+      {share.failed && <p role="alert" className="px-lg py-md rounded-md bg-warning-container text-on-warning-container">Video tidak bisa tersambung ke pasangan. Coba ganti jaringan (Wi-Fi atau data seluler), lalu pilih videonya lagi.</p>}
       {dim && <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/80 pointer-events-none" />}
       <CallPanel compact account={account} ready={online} signal={callSignal}
         send={(payload) => void channel.current?.send({ type: 'broadcast', event: 'call', payload })} />
-      <div ref={stage} className={big ? 'fixed inset-0 z-50 bg-black' : 'relative z-[45] aspect-video rounded-2xl overflow-hidden bg-black ring-1 ring-rose-300/40 shadow-[0_0_40px_rgba(244,114,182,0.35)]'}>
+      <div ref={stage} className={big ? 'fixed inset-0 z-50 bg-black' : '-order-2 relative z-[45] aspect-video rounded-2xl overflow-hidden bg-black ring-1 ring-rose-300/40 shadow-[0_0_40px_rgba(244,114,182,0.35)]'}>
         <div ref={box} className={`absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full ${youtubeId(room?.source_url ?? '') ? '' : 'invisible'}`} />
         <video ref={video} playsInline className={`absolute inset-0 w-full h-full ${fileUrl(room?.source_url ?? '') || uploadPath(room?.source_url ?? '') ? '' : 'hidden'}`}
           onEnded={() => { if (latest.current?.playback_state === 'playing') void push('ended', video.current!.duration) }}
@@ -472,7 +536,7 @@ export default function Watch({ account }: { account: Account }) {
           <button key={r} type="button" className={btn} aria-label={`Kirim ${r}`} onClick={() => react(r)}>{r}</button>
         ))}
       </div>
-      <section aria-label="Obrolan" className="flex flex-col gap-sm p-md rounded-2xl bg-white/5 border border-rose-300/20">
+      <section aria-label="Obrolan" className={`${inRoom ? '-order-1 bg-black/50' : 'bg-white/5'} flex flex-col gap-sm p-md rounded-2xl border border-rose-300/20`}>
         <div className="flex flex-col-reverse max-h-64 overflow-y-auto">
           <div className="flex flex-col gap-sm">
             {messages.map((m) => (

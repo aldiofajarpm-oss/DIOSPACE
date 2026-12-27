@@ -22,9 +22,7 @@ export default function Shell({ account, path, children }: { account: Account; p
   )
   const brand = (
     <a href="/" className="flex items-center gap-md">
-      <div className="w-8 h-8 rounded-sm bg-primary flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined text-on-primary" style={{ fontSize: 18, fontVariationSettings: "'FILL' 1" }} aria-hidden="true">play_arrow</span>
-      </div>
+      <img src="/icons/icon-192.png" alt="" className="w-8 h-8 rounded-sm shrink-0" />
       <div className="flex flex-col">
         <span className="font-headline text-title-md text-on-surface">DIO SPACE</span>
         <span className="hidden md:block font-label text-label-sm text-on-surface-muted">Closer, Even Apart.</span>

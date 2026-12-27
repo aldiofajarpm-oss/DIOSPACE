@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Account } from '../lib/data'
-import Avatar from '../components/Avatar'
+import Avatar, { BORDERS } from '../components/Avatar'
 
 export default function Settings({ account, email, refresh }: { account: Account; email: string; refresh: () => Promise<void> }) {
   const [name, setName] = useState(account.me.display_name ?? '')
@@ -11,6 +11,11 @@ export default function Settings({ account, email, refresh }: { account: Account
   async function save(e: FormEvent) {
     e.preventDefault()
     const { error } = await supabase.from('profiles').update({ display_name: name.trim() }).eq('id', account.me.id)
+    setMessage(error ? error.message : 'Tersimpan.')
+    if (!error) await refresh()
+  }
+  async function pickBorder(border: string | null) {
+    const { error } = await supabase.from('profiles').update({ avatar_border: border }).eq('id', account.me.id)
     setMessage(error ? error.message : 'Tersimpan.')
     if (!error) await refresh()
   }
@@ -39,6 +44,18 @@ export default function Settings({ account, email, refresh }: { account: Account
           </label>
           <button type="submit" disabled={!name.trim()} className="self-start px-lg py-sm rounded-md bg-primary text-on-primary font-label text-label-lg">Simpan</button>
         </form>
+        <section className={card}>
+          <h2 className="font-headline text-headline-md">Bingkai avatar</h2>
+          <div className="flex flex-wrap gap-2xl justify-center py-2xl">
+            {[null, ...Object.keys(BORDERS)].map((id) => (
+              <button key={id ?? 'polos'} type="button" aria-pressed={(account.me.avatar_border ?? null) === id}
+                onClick={() => void pickBorder(id)} className="flex flex-col items-center gap-2xl p-md rounded-md border border-transparent aria-pressed:border-primary">
+                <Avatar profile={{ ...account.me, avatar_border: id }} className="w-14 h-14 mt-lg" />
+                <span className="font-label text-label-md">{id ? BORDERS[id].label : 'Polos'}</span>
+              </button>
+            ))}
+          </div>
+        </section>
         <section className={card}>
           <h2 className="font-headline text-headline-md">Partner connection</h2>
           <div className="flex items-center gap-md p-lg rounded-md bg-surface-elevated border border-border-subtle">

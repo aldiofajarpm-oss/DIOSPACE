@@ -18,7 +18,7 @@ export default function Login() {
   }
   return (
     <div className="min-h-screen flex items-center justify-center p-lg">
-      <div className="w-full max-w-sm bg-surface border border-border-subtle rounded-md p-xl flex flex-col gap-lg text-center">
+      <div className="w-full max-w-[24rem] bg-surface border border-border-subtle rounded-md p-xl flex flex-col gap-lg text-center">
         <h1 className="font-headline text-headline-lg text-on-surface">DIO SPACE</h1>
         <p className="font-body text-body-md text-on-surface-muted">
           {pendingInvite() ? 'Kamu diundang pasanganmu. Masuk untuk menerima undangan.' : 'Closer, Even Apart.'}

@@ -9,14 +9,14 @@ import Preview from './components/Preview'
 import Login from './pages/Login'
 import Pair from './pages/Pair'
 import Settings from './pages/Settings'
+import Chat from './pages/Chat'
 import Home from './pages/preview/Home'
-import Messages from './pages/preview/Messages'
 import Watch from './pages/preview/Watch'
 import Call from './pages/preview/Call'
 import Memories from './pages/preview/Memories'
 
 const PAGES: Record<string, () => React.JSX.Element> = {
-  '/': Home, '/messages': Messages, '/watch': Watch, '/call': Call, '/memories': Memories,
+  '/': Home, '/watch': Watch, '/call': Call, '/memories': Memories,
 }
 const Center = ({ children }: { children: React.ReactNode }) => (
   <div className="min-h-screen flex flex-col items-center justify-center gap-md p-lg text-center font-body text-body-md">{children}</div>
@@ -83,7 +83,9 @@ export default function App() {
       <Shell account={account} path={path}>
         {path === '/settings'
           ? <Settings account={account} email={session.user.email ?? ''} refresh={refresh} />
-          : <Preview><Page /></Preview>}
+          : path === '/messages'
+            ? <Chat account={account} />
+            : <Preview><Page /></Preview>}
       </Shell>
     </div>
   )

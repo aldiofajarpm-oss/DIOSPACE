@@ -17,13 +17,16 @@ export default function Login() {
     if (error) { setError(error.message); setBusy(false) }
   }
   return (
-    <div className="min-h-screen flex items-center justify-center p-lg">
-      <div className="w-full max-w-[24rem] bg-surface border border-border-subtle rounded-md p-xl flex flex-col gap-lg text-center">
-        <h1 className="font-headline text-headline-lg text-on-surface">DIO SPACE</h1>
+    <div className="min-h-dvh flex items-center justify-center p-xl">
+      <div className="w-full max-w-[24rem] flex flex-col items-center gap-lg text-center">
+        <div className="w-20 h-20 rounded-lg bg-primary text-on-primary flex items-center justify-center">
+          <span className="material-symbols-outlined" style={{ fontSize: 44, fontVariationSettings: "'FILL' 1" }} aria-hidden="true">play_arrow</span>
+        </div>
+        <h1 className="font-headline text-display-lg-mobile text-on-surface">DIO SPACE</h1>
         <p className="font-body text-body-md text-on-surface-muted">
           {pendingInvite() ? 'Kamu diundang pasanganmu. Masuk untuk menerima undangan.' : 'Closer, Even Apart.'}
         </p>
-        <button type="button" onClick={signIn} disabled={busy} className="px-lg py-md rounded-md bg-primary text-on-primary font-label text-label-lg disabled:opacity-60">
+        <button type="button" onClick={signIn} disabled={busy} className="w-full mt-xl px-lg py-lg rounded-full bg-primary text-on-primary font-label text-label-lg disabled:opacity-60">
           {busy ? 'Membuka Google…' : 'Masuk dengan Google'}
         </button>
         {error && <p role="alert" className="font-body text-body-sm text-error">{error}</p>}

@@ -100,7 +100,7 @@ export default function Watch() {
 <h2 className={"font-headline text-headline-md text-on-background"} data-design-text-token={"headline-md"}>{"Room queue"}</h2>
 <span className={"font-label text-label-sm text-on-surface-muted"} data-design-text-token={"label-sm"}>{"Drag to reorder"}</span>
 </div>
-<form id={"add-queue-form"} className={"flex items-center gap-sm flex-1 sm:max-w-md"}>
+<form id={"add-queue-form"} className={"flex items-center gap-sm flex-1 sm:max-w-[28rem]"}>
 <input id={"add-queue-input"} type={"url"} placeholder={"Paste YouTube URL or upload link"} aria-label={"Add video URL"} className={"flex-1 min-w-0 px-md py-sm rounded-md bg-surface border border-border-subtle text-on-surface placeholder-on-surface-muted font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-primary"} />
 <button type={"submit"} className={"px-md py-sm rounded-md bg-primary text-on-primary font-label text-label-md shrink-0 hover:opacity-90"}>
 <span data-design-text-token={"label-md"}>{"Add video"}</span>

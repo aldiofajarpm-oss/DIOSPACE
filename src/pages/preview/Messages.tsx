@@ -65,24 +65,24 @@ export default function Messages() {
 <div className={"flex justify-center"}>
 <span className={"px-md py-xs rounded-full bg-surface border border-border-subtle font-label text-label-sm text-on-surface-muted"} data-design-text-token={"label-sm"}>{"Today"}</span>
 </div>
-<div className={"msg-item flex flex-col gap-xs items-start max-w-lg"}>
+<div className={"msg-item flex flex-col gap-xs items-start max-w-[32rem]"}>
 <div className={"px-lg py-md rounded-md bg-surface border border-border-subtle text-on-surface font-body text-body-md"} data-design-text-token={"body-md"}>{" Just got back from the walk. Look at the rain outside the cafe earlier. "}</div>
 <span className={"font-mono text-mono-sm text-on-surface-muted tabular-nums"} data-design-text-token={"mono-sm"}>{"21:18"}</span>
 </div>
-<div className={"msg-item flex flex-col gap-xs items-start max-w-sm"}>
+<div className={"msg-item flex flex-col gap-xs items-start max-w-[24rem]"}>
 <div className={"rounded-md overflow-hidden border border-border-subtle bg-surface"}>
 <img src={"/img-dfb1c0ca.jpg"} alt={"Two coffee cups beside a rain-streaked cafe window"} className={"w-full aspect-video object-cover"} />
 </div>
 <span className={"font-mono text-mono-sm text-on-surface-muted tabular-nums"} data-design-text-token={"mono-sm"}>{"21:19"}</span>
 </div>
-<div className={"msg-item flex flex-col gap-xs items-end self-end max-w-lg"}>
+<div className={"msg-item flex flex-col gap-xs items-end self-end max-w-[32rem]"}>
 <div className={"px-lg py-md rounded-md bg-primary text-on-primary font-body text-body-md"} data-design-text-token={"body-md"}>{" That looks so calm. Let's finish Past Lives at 20:30 my time? "}</div>
 <div className={"flex items-center gap-xs"}>
 <span className={"font-mono text-mono-sm text-on-surface-muted tabular-nums"} data-design-text-token={"mono-sm"}>{"21:24"}</span>
 <span className={"material-symbols-outlined text-primary"} style={{"fontSize": "16px"} as React.CSSProperties} aria-label={"Read"}>{"done_all"}</span>
 </div>
 </div>
-<div className={"msg-item flex flex-col gap-xs items-start max-w-sm"}>
+<div className={"msg-item flex flex-col gap-xs items-start max-w-[24rem]"}>
 <div className={"px-md py-sm rounded-md bg-surface border border-border-subtle flex items-center gap-md"}>
 <button id={"voice-play-btn"} type={"button"} aria-label={"Play voice message"} className={"w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0"}>
 <span id={"voice-play-icon"} className={"material-symbols-outlined"} style={{"fontSize": "18px", "fontVariationSettings": "'FILL' 1"} as React.CSSProperties} aria-hidden={"true"}>{"play_arrow"}</span>
@@ -100,7 +100,7 @@ export default function Messages() {
 </div>
 <span className={"font-mono text-mono-sm text-on-surface-muted tabular-nums"} data-design-text-token={"mono-sm"}>{"21:39"}</span>
 </div>
-<div className={"msg-item flex flex-col gap-xs items-start max-w-lg"}>
+<div className={"msg-item flex flex-col gap-xs items-start max-w-[32rem]"}>
 <div className={"px-lg py-md rounded-md bg-surface border border-border-subtle text-on-surface font-body text-body-md"} data-design-text-token={"body-md"}>{" Tea is ready—ping me when you open the room. "}</div>
 <span className={"font-mono text-mono-sm text-on-surface-muted tabular-nums"} data-design-text-token={"mono-sm"}>{"21:42"}</span>
 </div>

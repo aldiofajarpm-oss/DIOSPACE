@@ -1,3 +1,4 @@
+import { loadTurn } from './lib/turn'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { isConfigured, supabase } from './lib/supabase'
@@ -60,6 +61,14 @@ export default function App() {
 
   useEffect(() => { if (paired) clearInvite() }, [paired])
   useEffect(() => { if (paired && path === '/pair') navigate('/') }, [paired, path])
+
+  // Kredensial TURN diambil setelah login, diperbarui tiap 6 jam.
+  useEffect(() => {
+    if (!userId) return
+    void loadTurn()
+    const t = window.setInterval(() => void loadTurn(), 6 * 3600_000)
+    return () => window.clearInterval(t)
+  }, [userId])
 
   // Link undangan tamu disimpan supaya tidak hilang saat login Google.
   const roomPath = /^\/room\/[0-9a-f-]{36}$/.test(path) ? path : ''

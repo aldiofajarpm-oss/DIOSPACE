@@ -38,7 +38,6 @@ export function loadYouTube() {
 export default function Watch({ account }: { account: Account }) {
   const [room, setRoom] = useState<Room | null>(null)
   const [queue, setQueue] = useState<Item[]>([])
-  const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   const [time, setTime] = useState(0)
@@ -401,20 +400,6 @@ export default function Watch({ account }: { account: Account }) {
     setBig(!big)
   }
 
-  async function add(e: FormEvent) {
-    e.preventDefault()
-    const id = youtubeId(url)
-    const source = id ? `https://www.youtube.com/watch?v=${id}` : fileUrl(url)
-    if (!source) return setError('Pakai link YouTube atau link video langsung (https, berakhiran .mp4 / .webm).')
-    let title = id ? `Video YouTube (${id})` : source.split('?')[0].split('/').pop()!.slice(0, 200)
-    if (id) try {
-      const info = await (await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(source)}`)).json()
-      if (info.title) title = String(info.title).slice(0, 200)
-    } catch { /* pakai judul cadangan */ }
-    await open(source, title)
-    setUrl('')
-  }
-
   async function open(source: string, title: string) {
     if (!room) return
     const id = youtubeId(source)
@@ -545,11 +530,6 @@ export default function Watch({ account }: { account: Account }) {
         <span className="ml-auto font-label text-label-sm">{clock(time)} / {clock(duration)}</span>
       </div>
       <YouTubeSearch onPick={(source, title) => void open(source, title)} />
-      <form onSubmit={add} className="flex gap-sm">
-        <input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link YouTube atau .mp4"
-          aria-label="Link video" className="flex-1 min-w-0 px-md py-sm rounded-md bg-white/10 border border-rose-300/30 placeholder:text-rose-200/60" />
-        <button type="submit" className={btn}>Buka</button>
-      </form>
       <label className={`${btn} text-center cursor-pointer`}>
         {uploading ? 'Mengunggah…' : 'Upload video'}
         <input type="file" aria-label="Upload video" accept="video/mp4,video/webm,video/quicktime" className="sr-only" disabled={uploading}

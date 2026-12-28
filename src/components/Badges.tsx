@@ -26,7 +26,7 @@ export default function Badges({ stats }: { stats?: Stats }) {
   // Belum memilih = dua teratas; sudah memilih = sesuai pilihan.
   const owned = BADGES.filter(([, , has]) => has(stats))
   return <>{owned.filter(([id]) => stats.shown?.includes(id) ?? true).slice(0, 2).map(([id, label]) => (
-    <img key={id} src={`/badges/${id}.png`} alt={label} title={label} className="w-6 h-6 shrink-0" />
+    <img key={id} src={`/badges/${id}.png`} alt={label} title={label} className="w-5 h-5 shrink-0" />
   ))}</>
 }
 

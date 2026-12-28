@@ -12,3 +12,13 @@
 html[data-wall] body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(16 8 20 / .35), rgb(16 8 20 / .35)), var(--wall) center / cover; }
 html[data-wall] .bg-background, html[data-wall] .themable { background: transparent; }
 html[data-wall] .bg-surface, html[data-wall] .bg-surface-elevated { background-color: rgb(28 14 32 / .78); }
+
+.ludo-hop { animation: ludo-hop .2s ease-out; }
+@keyframes ludo-hop { 50% { transform: translateY(-28%) scale(1.1); } }
+.ludo-roll { animation: ludo-roll .375s linear infinite; }
+@keyframes ludo-roll { 25% { transform: translateY(-14px) rotate(90deg) scale(1.15); } 50% { transform: rotate(180deg); } 75% { transform: translateY(-8px) rotate(270deg) scale(1.1); } to { transform: rotate(360deg); } }
+.ludo-burst { animation: ludo-burst .8s ease-out forwards; }
+@keyframes ludo-burst { from { transform: scale(.2); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+.ludo-confetti { animation: ludo-fall 2.6s linear infinite; }
+@keyframes ludo-fall { from { transform: translateY(-5vh) rotate(0); } to { transform: translateY(105vh) rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) { .ludo-hop, .ludo-roll, .ludo-confetti { animation: none; } }

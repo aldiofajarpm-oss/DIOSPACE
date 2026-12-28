@@ -1,8 +1,8 @@
 // Aturan Ludo: papan 13x13, lintasan 44 kotak, 4 kotak rumah per warna.
-export const COLORS = ['pink', 'green', 'blue', 'yellow'] as const
+export const COLORS = ['pink', 'yellow', 'blue', 'green'] as const
 export type Color = (typeof COLORS)[number]
-export const START: Record<Color, number> = { pink: 1, green: 12, blue: 23, yellow: 34 }
-export const SAFE = [1, 12, 23, 34, 7, 18, 29, 40]
+export const START: Record<Color, number> = { pink: 1, yellow: 12, blue: 23, green: 34 }
+export const SAFE = [1, 12, 23, 34, 8, 19, 30, 41]
 export const FINISH = 47 // -1 = kandang, 0..42 = lintasan, 43..46 = jalur rumah
 export type Game = {
   host: string; players: Partial<Record<Color, string>>; pieces: Record<Color, number[]>
@@ -21,7 +21,7 @@ export const TRACK = [
   ...line(12, 7, -1, 0, 5), ...line(7, 8, 0, 1, 5), [6, 12], ...line(5, 12, 0, -1, 5), ...line(4, 7, -1, 0, 5), [0, 6],
 ]
 export const HOME: Record<Color, number[][]> = {
-  pink: line(1, 6, 1, 0, 4), green: line(6, 1, 0, 1, 4), blue: line(11, 6, -1, 0, 4), yellow: line(6, 11, 0, -1, 4),
+  pink: line(1, 6, 1, 0, 4), yellow: line(6, 1, 0, 1, 4), blue: line(11, 6, -1, 0, 4), green: line(6, 11, 0, -1, 4),
 }
 
 export function newGame(host: string, players: Game['players'], stats: Game['stats'] = {}): Game {

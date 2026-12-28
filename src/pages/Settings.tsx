@@ -1,3 +1,4 @@
+import { applyTheme, savedTheme, THEMES } from '../lib/theme'
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Account } from '../lib/data'
@@ -8,6 +9,7 @@ export default function Settings({ account, email, refresh }: { account: Account
   const [message, setMessage] = useState('')
   const partner = account.partner!
   const [borderNote, setBorderNote] = useState('')
+  const [theme, setTheme] = useState(savedTheme)
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -48,6 +50,19 @@ export default function Settings({ account, email, refresh }: { account: Account
           </label>
           <button type="submit" disabled={!name.trim()} className="self-start px-lg py-sm rounded-md bg-primary text-on-primary font-label text-label-lg">Simpan</button>
         </form>
+        <section className={card}>
+          <h2 className="font-headline text-headline-md">Tema aplikasi</h2>
+          <div className="grid grid-cols-4 gap-sm">
+            {THEMES.map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={theme === id} onClick={() => { applyTheme(id); setTheme(id) }}
+                className="flex min-w-0 flex-col items-center gap-xs p-xs rounded-md border border-transparent aria-pressed:border-primary">
+                {id ? <img src={`/wallpapers/${id}.jpg`} alt="" className="w-full aspect-[9/16] rounded-sm object-cover" />
+                  : <span className="w-full aspect-[9/16] rounded-sm bg-[#111215]" />}
+                <span className="font-label text-label-md">{label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
         <section className={card}>
           <h2 className="font-headline text-headline-md">Bingkai avatar</h2>
           {borderNote && <p role="status" className="font-body text-body-sm">{borderNote}</p>}

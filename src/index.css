@@ -7,3 +7,8 @@
 }
 .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
 [hidden] { display: none !important; }
+
+/* Tema bergambar: latar tetap, digelapkan sedikit supaya tulisan terbaca. */
+html[data-wall] body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(16 8 20 / .35), rgb(16 8 20 / .35)), var(--wall) center / cover; }
+html[data-wall] .bg-background, html[data-wall] .themable { background: transparent; }
+html[data-wall] .bg-surface, html[data-wall] .bg-surface-elevated { background-color: rgb(28 14 32 / .78); }

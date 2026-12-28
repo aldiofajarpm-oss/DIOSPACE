@@ -452,7 +452,7 @@ export default function Watch({ account }: { account: Account }) {
   const btn = 'px-md py-sm rounded-full bg-white/10 border border-rose-300/30 font-label text-label-lg disabled:opacity-40'
 
   return (
-    <div className={`${inRoom ? 'fixed inset-0 z-[55] overflow-y-auto [&>*]:shrink-0 bg-cover bg-center px-lg' : 'relative flex-1 min-w-0 p-lg'} ${!inRoom || wall === 'normal' ? 'bg-linear-to-b from-[#2a0a1e] via-[#4a1030] to-[#1a0612]' : ''} flex flex-col gap-md pb-3xl text-rose-50`}
+    <div className={`${inRoom ? 'fixed inset-0 z-[55] overflow-y-auto [&>*]:shrink-0 bg-cover bg-center px-lg' : 'themable relative flex-1 min-w-0 p-lg'} ${!inRoom || wall === 'normal' ? 'bg-linear-to-b from-[#2a0a1e] via-[#4a1030] to-[#1a0612]' : ''} flex flex-col gap-md pb-3xl text-rose-50`}
       style={inRoom && wall !== 'normal' ? { backgroundImage: `url(${import.meta.env.BASE_URL}wallpapers/${wall}.jpg)` } : undefined}>
       <style>{'@keyframes naik{from{transform:translateY(0);opacity:1}to{transform:translateY(-60vh);opacity:0}}'}</style>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-[60]">

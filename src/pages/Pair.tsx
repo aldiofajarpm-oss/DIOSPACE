@@ -1,3 +1,4 @@
+import ActiveRooms from '../components/ActiveRooms'
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { clearInvite, inviteLink, pendingInvite } from '../lib/invite'
@@ -42,6 +43,7 @@ export default function Pair({ account, refresh }: { account: Account; refresh: 
     <div className="min-h-dvh flex items-center justify-center p-lg">
       <div className="w-full max-w-[28rem] flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg text-on-surface">Hubungkan pasanganmu</h1>
+        <ActiveRooms meId={account.me.id} />
         <section className={card}>
           <h2 className="font-title text-title-md">Undang pasangan</h2>
           <p className="font-body text-body-sm text-on-surface-muted">

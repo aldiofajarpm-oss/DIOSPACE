@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import Avatar from '../components/Avatar'
+import ActiveRooms, { Contact } from '../components/ActiveRooms'
 import type { Account } from '../lib/data'
 import { supabase } from '../lib/supabase'
 import { youtubeId } from '../lib/watch'
+import { navigate } from '../lib/router'
 
 export default function Home({ account }: { account: Account }) {
   const [last, setLast] = useState('')
@@ -15,19 +16,17 @@ export default function Home({ account }: { account: Account }) {
   const partner = account.partner!
 
   return (
-    <div className="w-full max-w-[32rem] mx-auto p-lg flex flex-col gap-xl">
-      <header className="flex flex-col items-center gap-md pt-xl text-center">
-        <div className={`flex ${account.me.avatar_border || partner.avatar_border ? 'gap-[90px] py-xl' : '-space-x-3'}`}>
-          <Avatar profile={account.me} className="w-16 h-16" />
-          <Avatar profile={partner} className="w-16 h-16" />
-        </div>
-        <h1 className="font-headline text-headline-lg">{account.me.display_name || 'Kamu'} & {partner.display_name || 'pasanganmu'}</h1>
-      </header>
-      <a href="/watch" className="block rounded-lg overflow-hidden bg-surface border border-border-subtle">
-        {last && <img src={`https://i.ytimg.com/vi/${last}/hqdefault.jpg`} alt="" className="w-full aspect-video object-cover" />}
-        <span className="block p-lg text-center bg-primary text-on-primary font-title text-title-md">{last ? 'Lanjut nonton' : 'Nonton bareng'}</span>
+    <div className="w-full max-w-[32rem] mx-auto p-lg flex flex-col gap-lg">
+      <h1 className="font-headline text-headline-md">Kontak</h1>
+      <div className="rounded-lg bg-surface border border-border-subtle">
+        <Contact profile={partner} title={partner.display_name || 'Pasanganmu'} note="Kirim pesan" onClick={() => navigate('/messages')} />
+        <Contact profile={account.me} title={account.me.display_name || 'Kamu'} note="Kamu · atur profil dan bingkai" onClick={() => navigate('/settings')} />
+      </div>
+      <ActiveRooms meId={account.me.id} />
+      <a href="/watch" className="flex items-center gap-md p-md rounded-lg bg-surface border border-border-subtle font-title text-title-md">
+        {last && <img src={`https://i.ytimg.com/vi/${last}/hqdefault.jpg`} alt="" className="w-24 aspect-video rounded-md object-cover" />}
+        <span className="flex-1">{last ? 'Lanjut nonton' : 'Nonton bareng'}</span>
       </a>
-      <a href="/messages" className="p-lg rounded-lg bg-surface border border-border-subtle text-center font-title text-title-md">Kirim pesan</a>
     </div>
   )
 }

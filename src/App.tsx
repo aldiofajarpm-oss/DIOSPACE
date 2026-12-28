@@ -13,6 +13,7 @@ import Home from './pages/Home'
 import Soon from './pages/Soon'
 import Call from './pages/Call'
 import Watch from './pages/Watch'
+import Guest from './pages/Guest'
 
 const Center = ({ children }: { children: React.ReactNode }) => (
   <div className="min-h-screen flex flex-col items-center justify-center gap-md p-lg text-center font-body text-body-md">{children}</div>
@@ -60,6 +61,19 @@ export default function App() {
   useEffect(() => { if (paired) clearInvite() }, [paired])
   useEffect(() => { if (paired && path === '/pair') navigate('/') }, [paired, path])
 
+  // Link undangan tamu disimpan supaya tidak hilang saat login Google.
+  const roomPath = /^\/room\/[0-9a-f-]{36}$/.test(path) ? path : ''
+  useEffect(() => {
+    try {
+      if (roomPath) localStorage.setItem('duo-room', roomPath)
+      else if (userId) {
+        const saved = localStorage.getItem('duo-room')
+        localStorage.removeItem('duo-room')
+        if (saved) navigate(saved)
+      }
+    } catch { /* tidak apa-apa */ }
+  }, [roomPath, userId])
+
   if (!isConfigured) return <Center>Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY (lihat .env.example).</Center>
   if (session === undefined) return <Center>Memuat…</Center>
   if (!session) return <Login />
@@ -71,6 +85,7 @@ export default function App() {
       </Center>
     )
   }
+  if (roomPath) return <Guest roomId={roomPath.slice(6)} me={account.me} />
   if (!account.partner) return <Pair account={account} refresh={refresh} />
 
   return (

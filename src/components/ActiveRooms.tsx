@@ -4,27 +4,27 @@ import { navigate } from '../lib/router'
 import Avatar from './Avatar'
 import type { Profile } from '../lib/data'
 
-type ActiveRoom = { id: string; mine: boolean; joined: boolean; has_pin: boolean; active: number; owners: Profile[] }
+export type ActiveRoom = { id: string; mine: boolean; joined: boolean; has_pin: boolean; is_public: boolean; active: number; owners: Profile[] }
 
-export function Contact({ profile, title, note, onClick }: { profile: Profile; title: string; note: string; onClick?: () => void }) {
+export function Contact({ profile, title, note, onClick }: { profile: Profile; title: string; note?: string; onClick?: () => void }) {
   return (
     <button type="button" onClick={onClick} disabled={!onClick} className="w-full flex items-center gap-md px-md text-left border-b border-border-subtle last:border-b-0">
       <span className="flex w-24 h-24 shrink-0 items-center justify-center"><Avatar profile={profile} className="w-11 h-11" /></span>
       <span className="flex-1 min-w-0">
         <span className="block truncate font-title text-title-md">{title}</span>
-        <span className="block truncate font-body text-body-sm text-on-surface-muted">{note}</span>
+        {note && <span className="block truncate font-body text-body-sm text-on-surface-muted">{note}</span>}
       </span>
       {onClick && <span aria-hidden="true">›</span>}
     </button>
   )
 }
 
-export default function ActiveRooms({ meId }: { meId: string }) {
+export default function ActiveRooms({ meId, onMine }: { meId: string; onMine?: (room: ActiveRoom) => void }) {
   const [rooms, setRooms] = useState<ActiveRoom[]>([])
   const [error, setError] = useState('')
   useEffect(() => {
     const load = () => void supabase.rpc('active_rooms').then(({ data, error }) => {
-      setError(!error ? '' : error.code === 'PGRST202' ? 'Jalankan supabase/migrations/005_daftar_ruangan.sql di Supabase.' : error.message)
+      setError(!error ? '' : error.code === 'PGRST202' ? 'Jalankan supabase/migrations/006_ruangan_publik.sql di Supabase.' : error.message)
       if (!error) setRooms(data as ActiveRoom[])
     })
     load()
@@ -41,8 +41,8 @@ export default function ActiveRooms({ meId }: { meId: string }) {
             const face = r.owners.find((o) => o.id !== meId) ?? r.owners[0]
             return <Contact key={r.id} profile={face}
               title={r.mine ? 'Ruangan kita' : r.owners.map((o) => o.display_name || '?').join(' & ')}
-              note={`🟢 ${r.active} sedang menonton${r.joined ? '' : r.has_pin ? ' · 🔒 pakai sandi' : ' · privat'}`}
-              onClick={r.joined || r.has_pin ? () => navigate(r.mine ? '/watch' : `/room/${r.id}`) : undefined} />
+              note={`🟢 ${r.active} sedang menonton${r.has_pin ? ' · 🔒 privat' : ' · publik'}`}
+              onClick={() => (r.mine && onMine ? onMine(r) : navigate(r.mine ? '/watch' : `/room/${r.id}`))} />
           })}
       </div>
     </section>

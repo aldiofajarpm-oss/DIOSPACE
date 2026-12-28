@@ -4,7 +4,7 @@ import Avatar from './Avatar'
 
 const NAV = [
   { to: '/', icon: 'home', label: 'Home', short: 'Home' },
-  { to: '/watch', icon: 'smart_display', label: 'Watch Together', short: 'Watch' },
+  { to: '/watch', icon: 'smart_display', label: 'Ruangan', short: 'Ruangan' },
   { to: '/messages', icon: 'chat_bubble', label: 'Messages', short: 'Messages' },
   { to: '/memories', icon: 'photo_library', label: 'Memories', short: 'Memories' },
   { to: '/settings', icon: 'settings', label: 'Settings', short: 'Settings' },
@@ -55,10 +55,9 @@ export default function Shell({ account, path, children }: { account: Account; p
 
       <header className="flex md:hidden items-center justify-between px-lg py-md bg-surface border-b border-border-subtle sticky top-0 z-30">
         {brand}
-        <div className="flex items-center gap-sm">
-          <span className="font-label text-label-sm text-on-surface truncate max-w-32">{partner.display_name}</span>
-          {callLink}
-        </div>
+        <a href="/settings" aria-label="Profil kamu" className="flex w-20 h-10 items-center justify-center">
+          <Avatar profile={account.me} className="w-8 h-8" />
+        </a>
       </header>
 
       <main className="flex-1 min-w-0 flex flex-col pb-20 md:pb-0">{children}</main>

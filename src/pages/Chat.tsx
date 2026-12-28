@@ -78,7 +78,7 @@ export default function Chat({ account }: { account: Account }) {
         <div className="flex-1 flex flex-col items-center justify-center gap-md text-center py-3xl">
           {account.partner && <div className="py-xl"><Avatar profile={account.partner} className="w-16 h-16" /></div>}
           <p className="font-title text-title-md text-on-surface">{partnerName}</p>
-          <p className="font-body text-body-md text-on-surface-muted">Belum ada pesan. Sapa dulu 👋</p>
+          <p className="font-body text-body-md text-on-surface-muted">Belum ada pesan</p>
         </div>
       )}
       {messages.map((m, i) => {

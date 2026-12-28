@@ -68,6 +68,13 @@ export default function Guest({ roomId, me }: { roomId: string; me: Profile }) {
     }
   }, [view, ready, tube, file, roomId])
 
+  // Ruangan publik langsung masuk tanpa sandi.
+  const closed = view === null
+  useEffect(() => {
+    if (!closed) return
+    void supabase.rpc('join_room', { p_room: roomId, p_pin: '' }).then(({ data }) => { if (data === 'ok') void reload() })
+  }, [closed, roomId, reload])
+
   async function join(e: FormEvent) {
     e.preventDefault()
     const res = await supabase.rpc('join_room', { p_room: roomId, p_pin: pin })

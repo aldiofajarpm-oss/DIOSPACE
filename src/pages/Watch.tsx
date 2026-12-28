@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Account } from '../lib/data'
 import CallPanel, { type Signal as CallSignal } from '../components/CallPanel'
@@ -35,7 +35,7 @@ export function loadYouTube() {
   }))
 }
 
-export default function Watch({ account }: { account: Account }) {
+export default function Watch({ account, onExit }: { account: Account; onExit: () => void }) {
   const [room, setRoom] = useState<Room | null>(null)
   const [queue, setQueue] = useState<Item[]>([])
   const [error, setError] = useState('')
@@ -48,7 +48,7 @@ export default function Watch({ account }: { account: Account }) {
   const [hearts, setHearts] = useState<{ id: number; emoji: string; left: number }[]>([])
   const conversation = useRef('')
   const [dim, setDim] = useState(false)
-  const [inRoom, setInRoom] = useState(false)
+  const inRoom = true
   const [partnerIn, setPartnerIn] = useState(false)
   const [wall, setWall] = useState(() => {
     try {
@@ -56,7 +56,7 @@ export default function Watch({ account }: { account: Account }) {
       return WALLS.some(([id]) => id === saved) ? saved! : 'normal'
     } catch { return 'normal' }
   })
-  const inside = useRef(false)
+  const inside = useRef(true)
   const seen = useRef(0)
   const [card, setCard] = useState<number | null>(null)
   const [signed, setSigned] = useState({ source: '', url: '' })
@@ -133,10 +133,10 @@ export default function Watch({ account }: { account: Account }) {
     }, 4000)
     return () => window.clearInterval(t)
   }, [])
-  function toggleRoom() {
-    inside.current = !inRoom
-    setInRoom(!inRoom)
-    here(!inRoom)
+  function leave() {
+    inside.current = false
+    here(false)
+    onExit()
   }
   async function invite() {
     if (!conversation.current) return
@@ -148,16 +148,7 @@ export default function Watch({ account }: { account: Account }) {
   }
 
   const friends = useRoomView(room?.id, inRoom)
-  const [pin, setPin] = useState('')
   const [pinNote, setPinNote] = useState('')
-  async function savePin(value: string | null) {
-    if (!room) return
-    const res = await supabase.rpc('set_room_pin', { p_room: room.id, p_pin: value })
-    if (res.error) return setPinNote(roomError(res.error))
-    setPin('')
-    setPinNote(value ? 'Ruangan dikunci dengan sandi. Kirim sandinya ke teman.' : 'Ruangan ditutup untuk tamu.')
-    await friends.reload()
-  }
   async function inviteFriend() {
     const url = `${window.location.origin}/room/${room!.id}`
     try {
@@ -431,6 +422,39 @@ export default function Watch({ account }: { account: Account }) {
     notify()
   }
 
+  // Kontrol di dalam video: ketuk untuk menampilkan, ketuk dua kali kiri/kanan untuk lompat 10 detik.
+  const [showControls, setShowControls] = useState(true)
+  const [skipped, setSkipped] = useState<-10 | 10 | null>(null)
+  const [touched, setTouched] = useState(0)
+  const lastTap = useRef({ at: 0, side: 0 })
+  useEffect(() => {
+    if (!showControls || room?.playback_state !== 'playing') return
+    const t = window.setTimeout(() => setShowControls(false), 3000)
+    return () => window.clearTimeout(t)
+  }, [showControls, touched, room?.playback_state])
+  useEffect(() => {
+    if (!skipped) return
+    const t = window.setTimeout(() => setSkipped(null), 600)
+    return () => window.clearTimeout(t)
+  }, [skipped, touched])
+
+  function tap(e: MouseEvent<HTMLDivElement>) {
+    const area = e.currentTarget.getBoundingClientRect()
+    const side = e.clientX < area.left + area.width / 2 ? -10 : 10
+    const double = e.timeStamp - lastTap.current.at < 300 && lastTap.current.side === side
+    lastTap.current = { at: e.timeStamp, side }
+    setTouched(e.timeStamp)
+    if (!double) return setShowControls((v) => !v)
+    const p = player.current
+    if (!p) return
+    const at = Math.max(0, Math.min(p.getCurrentTime() + side, p.getDuration() || Infinity))
+    p.seekTo(at, true)
+    setTime(at)
+    setSkipped(side)
+    setShowControls(false)
+    void push(latest.current?.playback_state === 'playing' ? 'playing' : 'paused', at)
+  }
+
   const playing = room?.playback_state === 'playing'
   const has = Boolean(room?.source_url)
   const now = () => player.current?.getCurrentTime() ?? 0
@@ -447,24 +471,16 @@ export default function Watch({ account }: { account: Account }) {
       </div>
       <div className="-order-3 flex items-center gap-sm">
         <h1 className="flex-1 font-headline text-headline-md">{inRoom ? 'Ruang Nonton' : 'Watch Together'}</h1>
-        <button type="button" className="px-md py-sm rounded-full bg-black/40 border border-rose-300/30 font-label text-label-lg" onClick={toggleRoom}>{inRoom ? 'Keluar' : 'Masuk ruangan'}</button>
+        <button type="button" className="px-md py-sm rounded-full bg-black/40 border border-rose-300/30 font-label text-label-lg" onClick={leave}>Keluar</button>
       </div>
       <div role="status" className="-order-3 flex items-center gap-sm text-body-sm">
         <span className="flex-1">{partnerIn ? '🟢 Pasanganmu ada di ruangan' : '⚪ Pasanganmu belum masuk'}</span>
         {inRoom && !partnerIn && <button type="button" className="underline" onClick={() => void invite()}>Ajak masuk</button>}
       </div>
-      {inRoom && <section aria-label="Kunci ruangan" className="-order-3 flex flex-col gap-sm">
-        <form className="flex gap-sm" onSubmit={(e) => { e.preventDefault(); void savePin(pin) }}>
-          <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" autoComplete="off"
-            placeholder="4 angka" aria-label="Sandi ruangan" className="flex-1 min-w-0 px-md py-sm rounded-full bg-black/40 border border-rose-300/30" />
-          <button type="submit" className={btn} disabled={pin.length !== 4}>{friends.view?.has_pin ? 'Ganti sandi' : '🔒 Kunci'}</button>
-        </form>
-        {friends.view?.has_pin && <div className="flex gap-sm">
-          <button type="button" className={btn} onClick={() => void inviteFriend()}>Undang teman</button>
-          <button type="button" className={btn} onClick={() => void savePin(null)}>Tutup untuk tamu</button>
-        </div>}
+      <div className="-order-3 flex items-center gap-sm">
+        <button type="button" className={btn} disabled={!room} onClick={() => void inviteFriend()}>Undang teman</button>
         {(pinNote || friends.error) && <p role="status" className="text-body-sm">{pinNote || friends.error}</p>}
-      </section>}
+      </div>
       {inRoom && room && friends.view && <div className="-order-3"><RoomFriends roomId={room.id} meId={account.me.id} view={friends.view} reload={friends.reload} /></div>}
       {inRoom && <div className="-order-3 flex gap-sm overflow-x-auto" aria-label="Latar ruangan">
         {WALLS.map(([id, label]) => (
@@ -483,7 +499,27 @@ export default function Watch({ account }: { account: Account }) {
           onEnded={() => { if (latest.current?.playback_state === 'playing') void push('ended', video.current!.duration) }}
           onError={() => setError('Video dari link ini tidak bisa diputar.')} />
         {/* Menahan sentuhan langsung ke YouTube agar tidak keluar dari sinkron. */}
-        <div className="absolute inset-0" />
+        <div className="absolute inset-0 touch-manipulation select-none" onClick={has ? tap : undefined} />
+        {skipped && (
+          <span role="status" className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${skipped < 0 ? 'left-6' : 'right-6'} rounded-full bg-black/60 px-md py-sm text-white font-label text-label-lg`}>
+            {skipped > 0 ? '+10' : '-10'} detik
+          </span>
+        )}
+        {has && !screen && !localUrl && (showControls || !playing) && <>
+          {!blocked && (
+            <button type="button" aria-label={playing ? 'Jeda' : 'Putar'} onClick={() => { setTouched(Date.now()); void push(playing ? 'paused' : 'playing', room?.playback_state === 'ended' ? 0 : now()) }}
+              className="absolute inset-0 m-auto flex w-16 h-16 items-center justify-center rounded-full bg-black/60 text-white">
+              <span className="material-symbols-outlined" style={{ fontSize: 40, fontVariationSettings: "'FILL' 1" }} aria-hidden="true">{playing ? 'pause' : 'play_arrow'}</span>
+            </button>
+          )}
+          <div className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-sm bg-linear-to-t from-black/80 to-transparent px-md py-sm text-white">
+            <input className="flex-1 min-w-0 accent-rose-400" type="range" aria-label="Geser video" min={0} max={duration || 0} step={1} value={time}
+              onChange={(e) => { const v = Number(e.target.value); setTouched(Date.now()); setTime(v); player.current?.seekTo(v, true) }}
+              onPointerUp={(e) => void push(playing ? 'playing' : 'paused', Number(e.currentTarget.value))}
+              onKeyUp={(e) => void push(playing ? 'playing' : 'paused', Number(e.currentTarget.value))} />
+            <span className="font-label text-label-sm">{clock(time)} / {clock(duration)}</span>
+          </div>
+        </>}
         {!has && <p className="absolute inset-0 flex items-center justify-center text-white">Tempel link video untuk mulai.</p>}
         {blocked && (
           <button type="button" onClick={() => player.current?.playVideo()}
@@ -513,22 +549,10 @@ export default function Watch({ account }: { account: Account }) {
         {share.local ? 'Berhenti berbagi' : 'Share screen'}
       </button>
       <label className={`${btn} text-center cursor-pointer`}>
-        Putar dari HP (tanpa upload)
+        Putar dari HP
         <input type="file" accept="video/*" className="sr-only" aria-label="Putar dari HP"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void playLocal(f) }} />
       </label>
-      <input className="accent-rose-400" type="range" aria-label="Geser video" min={0} max={duration || 0} step={1} value={time} disabled={!has}
-        onChange={(e) => { const v = Number(e.target.value); setTime(v); player.current?.seekTo(v, true) }}
-        onPointerUp={(e) => void push(playing ? 'playing' : 'paused', Number(e.currentTarget.value))}
-        onKeyUp={(e) => void push(playing ? 'playing' : 'paused', Number(e.currentTarget.value))} />
-      <div className="flex items-center gap-sm">
-        <button type="button" className={btn} disabled={!has} onClick={() => void push(playing ? 'paused' : 'playing', room?.playback_state === 'ended' ? 0 : now())}>
-          {playing ? 'Jeda' : 'Putar'}
-        </button>
-        <button type="button" className={btn} disabled={!has} onClick={() => void push(playing ? 'playing' : 'paused', now() - 10)}>-10s</button>
-        <button type="button" className={btn} disabled={!has} onClick={() => void push(playing ? 'playing' : 'paused', now() + 10)}>+10s</button>
-        <span className="ml-auto font-label text-label-sm">{clock(time)} / {clock(duration)}</span>
-      </div>
       <YouTubeSearch onPick={(source, title) => void open(source, title)} />
       <label className={`${btn} text-center cursor-pointer`}>
         {uploading ? 'Mengunggah…' : 'Upload video'}

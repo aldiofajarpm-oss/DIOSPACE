@@ -13,7 +13,7 @@ import Chat from './pages/Chat'
 import Home from './pages/Home'
 import Soon from './pages/Soon'
 import Call from './pages/Call'
-import Watch from './pages/Watch'
+import Ruangan from './pages/Ruangan'
 import Guest from './pages/Guest'
 
 const Center = ({ children }: { children: React.ReactNode }) => (
@@ -105,7 +105,7 @@ export default function App() {
           : path === '/messages'
             ? <Chat account={account} />
             : path === '/watch'
-              ? <Watch account={account} />
+              ? <Ruangan account={account} />
               : path === '/call'
                 ? <Call account={account} />
                 : path === '/memories'

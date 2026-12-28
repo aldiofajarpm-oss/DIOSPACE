@@ -35,9 +35,6 @@ export default function Ruangan({ account }: { account: Account }) {
     if (error) return setNote(error.message)
     go('')
     if (!isOpen) return void load()
-    // Ajak pasangan lewat chat.
-    const chat = await supabase.from('conversations').select('id').eq('space_id', account.spaceId!).eq('conversation_type', 'direct').single()
-    if (chat.data) await supabase.from('messages').insert({ conversation_id: chat.data.id, sender_id: account.me.id, body: 'Aku udah di ruang nonton, sini masuk 🎬' })
     setInside(true)
   }
 
@@ -81,6 +78,7 @@ export default function Ruangan({ account }: { account: Account }) {
       <ActiveRooms meId={account.me.id} onMine={enterMine} />
       {own?.visibility && <button type="button" className="self-start underline" onClick={() => void open(false, null)}>Tutup ruangan kita</button>}
       <a href="/call" className={`${btn} text-center`}>Video call</a>
+      <a href="/games" className={`${btn} text-center`}>Games</a>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import ActiveRooms, { Contact } from '../components/ActiveRooms'
 import type { Account } from '../lib/data'
+import Badges, { useStats } from '../components/Badges'
 import { supabase } from '../lib/supabase'
 import { youtubeId } from '../lib/watch'
 import { navigate } from '../lib/router'
@@ -14,13 +15,14 @@ export default function Home({ account }: { account: Account }) {
       .then(({ data }) => setLast(youtubeId(data?.source_url ?? '') ?? ''))
   }, [account.spaceId])
   const partner = account.partner!
+  const stats = useStats(account.spaceId!)
 
   return (
     <div className="w-full max-w-[32rem] mx-auto p-lg flex flex-col gap-lg">
       <h1 className="font-headline text-headline-md">Kontak</h1>
       <div className="rounded-lg bg-surface border border-border-subtle">
-        <Contact profile={partner} title={partner.display_name || 'Pasanganmu'} onClick={() => navigate('/messages')} />
-        <Contact profile={account.me} title={account.me.display_name || 'Kamu'} onClick={() => navigate('/settings')} />
+        <Contact profile={partner} badges={<Badges stats={stats[partner.id]} />} title={partner.display_name || 'Pasanganmu'} onClick={() => navigate('/messages')} />
+        <Contact profile={account.me} badges={<Badges stats={stats[account.me.id]} />} title={account.me.display_name || 'Kamu'} onClick={() => navigate('/settings')} />
       </div>
       <ActiveRooms meId={account.me.id} />
       <a href="/watch" className="flex items-center gap-md p-md rounded-lg bg-surface border border-border-subtle font-title text-title-md">

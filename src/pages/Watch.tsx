@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Account } from '../lib/data'
-import CallPanel, { type Signal as CallSignal } from '../components/CallPanel'
-import RoomFriends, { roomError, useRoomView } from '../components/RoomFriends'
+import RoomFriends, { useRoomView } from '../components/RoomFriends'
 import YouTubeSearch from '../components/YouTubeSearch'
 import { useScreenShare } from '../lib/screen'
 import { BUCKET, uploadPath, clock, filePlayer, fileUrl, positionAt, youtubeId, type Room } from '../lib/watch'
 
-type Msg = { id: string; sender_id: string; body: string | null }
 const CARDS = [
   'Momen apa yang bikin kamu pertama kali yakin sama aku?',
   'Hal kecil dari aku yang paling kamu kangenin?',
@@ -43,8 +41,6 @@ export default function Watch({ account, onExit }: { account: Account; onExit: (
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [blocked, setBlocked] = useState(false)
-  const [messages, setMessages] = useState<Msg[]>([])
-  const [text, setText] = useState('')
   const [hearts, setHearts] = useState<{ id: number; emoji: string; left: number }[]>([])
   const conversation = useRef('')
   const [dim, setDim] = useState(false)
@@ -61,8 +57,6 @@ export default function Watch({ account, onExit }: { account: Account; onExit: (
   const [card, setCard] = useState<number | null>(null)
   const [signed, setSigned] = useState({ source: '', url: '' })
   const [uploading, setUploading] = useState(false)
-  const [online, setOnline] = useState(false)
-  const callSignal = useRef<(m: CallSignal) => void>(() => {})
   const box = useRef<HTMLDivElement>(null)
   const player = useRef<any>(null)
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null)
@@ -77,11 +71,6 @@ export default function Watch({ account, onExit }: { account: Account; onExit: (
       if (c.error) return setError(c.error.message)
       conversation.current = c.data.id
     }
-    const { data, error } = await supabase.from('messages').select('id, sender_id, body')
-      .eq('conversation_id', conversation.current).is('deleted_at', null)
-      .order('created_at', { ascending: false }).limit(20)
-    if (error) setError(error.message)
-    else setMessages((data as Msg[]).reverse())
   }, [account.spaceId])
 
   const float = useCallback((emoji: string) => {
@@ -100,18 +89,6 @@ export default function Watch({ account, onExit }: { account: Account; onExit: (
     if (card !== null && next >= card) next++
     setCard(next)
     void channel.current?.send({ type: 'broadcast', event: 'card', payload: { index: next } })
-  }
-
-  async function send(e: FormEvent) {
-    e.preventDefault()
-    const body = text.trim()
-    if (!body || !conversation.current) return
-    const { error } = await supabase.from('messages')
-      .insert({ conversation_id: conversation.current, sender_id: account.me.id, body })
-    if (error) return setError(error.message)
-    setText('')
-    await loadChat()
-    void channel.current?.send({ type: 'broadcast', event: 'message', payload: {} })
   }
 
   const applyWall = useCallback((name: string) => {
@@ -143,7 +120,6 @@ export default function Watch({ account, onExit }: { account: Account; onExit: (
     const { error } = await supabase.from('messages')
       .insert({ conversation_id: conversation.current, sender_id: account.me.id, body: 'Aku udah di ruang nonton, sini masuk 🎬' })
     if (error) return setError(error.message)
-    await loadChat()
     void channel.current?.send({ type: 'broadcast', event: 'message', payload: {} })
   }
 
@@ -242,7 +218,7 @@ export default function Watch({ account, onExit }: { account: Account; onExit: (
     void load()
     void loadChat()
     // Cadangan kalau Realtime putus.
-    const timer = window.setInterval(() => { void load(); void loadChat() }, 4000)
+    const timer = window.setInterval(() => { void load() }, 4000)
     const ch = supabase.channel(`space:${account.spaceId}`, { config: { private: true } })
       .on('broadcast', { event: 'watch' }, () => void load())
       .on('broadcast', { event: 'card' }, (m: any) => setCard(Number(m.payload?.index)))
@@ -252,14 +228,11 @@ export default function Watch({ account, onExit }: { account: Account; onExit: (
         seen.current = value ? Date.now() : 0
         setPartnerIn(value)
       })
-      .on('broadcast', { event: 'call' }, (m: any) => callSignal.current(m.payload))
       .on('broadcast', { event: 'rtc' }, (m: any) => share.onSignal(m.payload))
-      .on('broadcast', { event: 'message' }, () => void loadChat())
       .on('broadcast', { event: 'reaction' }, (m: any) => float(String(m.payload?.emoji).slice(0, 4)))
     channel.current = ch
     void supabase.realtime.setAuth().then(() => { if (channel.current === ch) ch.subscribe((status) => {
       // Kalau pasangan sedang share screen, minta disambungkan.
-      setOnline(status === 'SUBSCRIBED')
       if (status === 'SUBSCRIBED') void ch.send({ type: 'broadcast', event: 'rtc', payload: { type: 'join' } })
     }) })
     return () => {
@@ -491,8 +464,6 @@ export default function Watch({ account, onExit }: { account: Account; onExit: (
       {error && <p role="alert" className="px-lg py-md rounded-md bg-warning-container text-on-warning-container">{error}</p>}
       {share.failed && <p role="alert" className="px-lg py-md rounded-md bg-warning-container text-on-warning-container">Video tidak bisa tersambung ke pasangan. Coba ganti jaringan (Wi-Fi atau data seluler), lalu pilih videonya lagi.</p>}
       {dim && <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/80 pointer-events-none" />}
-      <CallPanel compact account={account} ready={online} signal={callSignal}
-        send={(payload) => void channel.current?.send({ type: 'broadcast', event: 'call', payload })} />
       <div ref={stage} className={big ? 'fixed inset-0 z-50 bg-black' : `${inRoom ? '-order-4 sticky top-0 z-[46] -mx-lg' : '-order-2 relative z-[45] rounded-2xl'} aspect-video overflow-hidden bg-black ring-1 ring-rose-300/40 shadow-[0_0_40px_rgba(244,114,182,0.35)]`}>
         <div ref={box} className={`absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full ${youtubeId(room?.source_url ?? '') ? '' : 'invisible'}`} />
         <video ref={video} playsInline className={`absolute inset-0 w-full h-full ${fileUrl(room?.source_url ?? '') || uploadPath(room?.source_url ?? '') ? '' : 'hidden'}`}
@@ -573,20 +544,6 @@ export default function Watch({ account, onExit }: { account: Account; onExit: (
           <button key={r} type="button" className={btn} aria-label={`Kirim ${r}`} onClick={() => react(r)}>{r}</button>
         ))}
       </div>
-      <section aria-label="Obrolan" className={`${inRoom ? '-order-1 bg-black/50' : 'bg-white/5'} flex flex-col gap-sm p-md rounded-2xl border border-rose-300/20`}>
-        <div className="flex flex-col-reverse max-h-64 overflow-y-auto">
-          <div className="flex flex-col gap-sm">
-            {messages.map((m) => (
-              <p key={m.id} className={`max-w-[80%] px-md py-sm rounded-2xl break-words ${m.sender_id === account.me.id ? 'self-end bg-rose-500/70' : 'self-start bg-white/10'}`}>{m.body}</p>
-            ))}
-          </div>
-        </div>
-        <form onSubmit={send} className="flex gap-sm">
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={10000} placeholder="Tulis pesan…" aria-label="Pesan"
-            className="flex-1 min-w-0 px-md py-sm rounded-full bg-white/10 border border-rose-300/30 placeholder:text-rose-200/60" />
-          <button type="submit" className={btn}>Kirim</button>
-        </form>
-      </section>
     </div>
   )
 }

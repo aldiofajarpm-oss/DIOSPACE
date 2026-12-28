@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { navigate } from '../lib/router'
 import Avatar from './Avatar'
@@ -6,12 +6,12 @@ import type { Profile } from '../lib/data'
 
 export type ActiveRoom = { id: string; mine: boolean; joined: boolean; has_pin: boolean; is_public: boolean; active: number; owners: Profile[] }
 
-export function Contact({ profile, title, note, onClick }: { profile: Profile; title: string; note?: string; onClick?: () => void }) {
+export function Contact({ profile, title, note, badges, onClick }: { profile: Profile; title: string; note?: string; badges?: ReactNode; onClick?: () => void }) {
   return (
     <button type="button" onClick={onClick} disabled={!onClick} className="w-full flex items-center gap-md px-md text-left border-b border-border-subtle last:border-b-0">
       <span className="flex w-24 h-24 shrink-0 items-center justify-center"><Avatar profile={profile} className="w-11 h-11" /></span>
       <span className="flex-1 min-w-0">
-        <span className="block truncate font-title text-title-md">{title}</span>
+        <span className="flex flex-wrap items-center gap-1 font-title text-title-md"><span className="max-w-full truncate">{title}</span>{badges}</span>
         {note && <span className="block truncate font-body text-body-sm text-on-surface-muted">{note}</span>}
       </span>
       {onClick && <span aria-hidden="true">›</span>}

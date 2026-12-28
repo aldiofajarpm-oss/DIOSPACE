@@ -1,8 +1,10 @@
 import { applyTheme, savedTheme, THEMES } from '../lib/theme'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Account } from '../lib/data'
 import Avatar, { BORDERS } from '../components/Avatar'
+import { BADGES, INFO, loadStats } from '../components/Badges'
+import type { Stats } from '../lib/ludo'
 
 export default function Settings({ account, email, refresh }: { account: Account; email: string; refresh: () => Promise<void> }) {
   const [name, setName] = useState(account.me.display_name ?? '')
@@ -10,6 +12,26 @@ export default function Settings({ account, email, refresh }: { account: Account
   const partner = account.partner!
   const [borderNote, setBorderNote] = useState('')
   const [theme, setTheme] = useState(savedTheme)
+
+  const [stats, setStats] = useState<Stats>()
+  const [badgeNote, setBadgeNote] = useState('')
+  const [info, setInfo] = useState('')
+  useEffect(() => {
+    void loadStats(account.spaceId!).then((r) => {
+      if (r.error) setBadgeNote('Jalankan migrasi 007, 008, dan 009 di Supabase.')
+      else setStats(r.stats[account.me.id])
+    })
+  }, [account.spaceId, account.me.id])
+  const owned = BADGES.filter(([, , has]) => stats && has(stats)).map(([id]) => id)
+  const worn = (stats?.shown?.filter((id) => owned.includes(id)) ?? owned).slice(0, 2)
+  async function toggleBadge(id: string) {
+    // Maksimal dua; memilih yang ketiga menggantikan yang paling lama.
+    const shown = worn.includes(id) ? worn.filter((x) => x !== id) : [...worn, id].slice(-2)
+    const { error } = await supabase.from('ludo_streaks').upsert({ space_id: account.spaceId!, player: account.me.id, shown })
+    if (error) return setBadgeNote(error.message)
+    setStats({ ...stats!, shown })
+    setBadgeNote('Badge tersimpan.')
+  }
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -75,6 +97,22 @@ export default function Settings({ account, email, refresh }: { account: Account
               </button>
             ))}
           </div>
+        </section>
+        <section className={card}>
+          <h2 className="font-headline text-headline-md">Badge Ludo (maks. 2)</h2>
+          {badgeNote && <p role="status" className="font-body text-body-sm">{badgeNote}</p>}
+          <div className="grid grid-cols-3 gap-sm">
+            {BADGES.map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={worn.includes(id)} onClick={() => { setInfo(id); setBadgeNote(''); if (owned.includes(id)) void toggleBadge(id) }}
+                className="flex min-w-0 flex-col items-center gap-xs p-sm rounded-md border border-transparent aria-pressed:border-primary">
+                <img src={`/badges/${id}.png`} alt="" className={`w-14 h-14 ${owned.includes(id) ? '' : 'opacity-35'}`} />
+                <span className="text-center font-label text-label-md">{label}</span>
+              </button>
+            ))}
+          </div>
+          {info && <p role="status" className="font-body text-body-sm">
+            <b>{BADGES.find(([id]) => id === info)![1]}:</b> {INFO[info]} {owned.includes(info) ? '✅ Sudah didapat' : '🔒 Belum didapat'}
+          </p>}
         </section>
         <section className={card}>
           <h2 className="font-headline text-headline-md">Partner connection</h2>

@@ -13,6 +13,7 @@ import Chat from './pages/Chat'
 import Home from './pages/Home'
 import Soon from './pages/Soon'
 import Call from './pages/Call'
+import Ludo from './pages/Ludo'
 import Ruangan from './pages/Ruangan'
 import Guest from './pages/Guest'
 
@@ -106,7 +107,9 @@ export default function App() {
             ? <Chat account={account} />
             : path === '/watch'
               ? <Ruangan account={account} />
-              : path === '/call'
+              : path === '/games'
+                ? <Ludo account={account} />
+                : path === '/call'
                 ? <Call account={account} />
                 : path === '/memories'
                 ? <Soon />

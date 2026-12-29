@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Card Clash • DIO SPACE</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/cards.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+</head>
+<body>
+  <div id="app" class="table-bg">
+    <div class="frame-border"></div>
+
+    <!-- Header -->
+    <header class="top-bar">
+      <button id="btn-back" class="icon-btn" aria-label="Kembali ke menu Game">‹</button>
+      <div class="brand-title">CARD CLASH</div>
+      <div class="header-actions">
+        <button id="btn-mode" class="pill-btn" title="Ganti Mode">Bot Mode</button>
+        <button id="btn-mute" class="icon-btn" title="Suara">🔊</button>
+        <button id="btn-restart" class="icon-btn" title="Ulang">↻</button>
+      </div>
+    </header>
+
+    <!-- Opponent Area -->
+    <section class="opponent-zone">
+      <div class="player-badge" id="opp-badge">
+        <div class="avatar opp-avatar" id="opp-avatar">N</div>
+        <div class="player-meta">
+          <div class="player-name" id="opp-name">Nana (Bot)</div>
+          <div class="player-status" id="opp-status">Menunggu...</div>
+        </div>
+      </div>
+      <div class="opp-hand-wrap">
+        <div id="opp-hand" class="opp-hand"></div>
+        <span id="opp-count" class="card-count-pill">7 kartu</span>
+      </div>
+    </section>
+
+    <!-- Center Table Area -->
+    <main class="table-center">
+      <div class="turn-banner" id="turn-banner">Giliran Kamu</div>
+      <div class="piles-row">
+        <div class="pile-slot">
+          <button id="draw-pile" class="card-back draw-btn" aria-label="Ambil Kartu">
+            <span id="draw-label">+1</span>
+          </button>
+          <span class="pile-caption">AMBIL</span>
+        </div>
+
+        <div class="active-color-ring" id="active-color-ring">
+          <div class="color-dot" id="color-dot"></div>
+        </div>
+
+        <div class="pile-slot">
+          <div id="discard-pile" class="discard-slot"></div>
+          <span class="pile-caption">AKTIF</span>
+        </div>
+      </div>
+
+      <div class="center-controls">
+        <button id="btn-last-card" class="last-card-btn hidden">LAST CARD!</button>
+        <button id="btn-catch" class="catch-btn hidden">TANGKAP (+2)!</button>
+      </div>
+      <div id="toast" class="toast hidden"></div>
+    </main>
+
+    <!-- Player Area -->
+    <section class="player-zone">
+      <div class="player-header">
+        <div class="player-badge active" id="self-badge">
+          <div class="avatar self-avatar" id="self-avatar">D</div>
+          <div class="player-meta">
+            <div class="player-name" id="self-name">Dio</div>
+            <div class="player-status" id="self-status">Pilih kartu yang cocok</div>
+          </div>
+        </div>
+        <span id="self-count" class="card-count-pill">7 kartu</span>
+      </div>
+      <div id="player-hand" class="player-hand"></div>
+    </section>
+  </div>
+
+  <!-- Wild Color Picker Modal -->
+  <div id="wild-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Pilih Warna Aktif</h3>
+      <div class="color-picker-grid">
+        <button class="pick-btn pick-rose" data-color="rose">🐰 Rose</button>
+        <button class="pick-btn pick-plum" data-color="plum">🐻 Plum</button>
+        <button class="pick-btn pick-mint" data-color="mint">🐲 Mint</button>
+        <button class="pick-btn pick-gold" data-color="gold">🐶 Gold</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Win / Achievement Modal -->
+  <div id="win-modal" class="modal hidden">
+    <div class="modal-card win-card">
+      <div class="win-icon">🏆</div>
+      <h2 id="win-title">Kamu Menang!</h2>
+      <p id="win-subtitle" class="win-sub"></p>
+      <div id="achievement-list" class="achievement-list"></div>
+      <button id="btn-play-again" class="primary-btn">Main Lagi</button>
+    </div>
+  </div>
+
+  <!-- Pass & Play Curtain -->
+  <div id="pass-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Ganti Giliran</h3>
+      <p id="pass-text">Serahkan HP ke pemain berikutnya</p>
+      <button id="btn-pass-ready" class="primary-btn">Aku Siap</button>
+    </div>
+  </div>
+
+  <script src="js/constants.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game-logic.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

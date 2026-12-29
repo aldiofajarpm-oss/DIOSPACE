@@ -231,6 +231,7 @@ export default function Ludo({ account }: { account: Account }) {
 
         {setup || !game ? (
           <div className="my-auto flex flex-col gap-4">
+            <button type="button" className="rounded-2xl border-2 border-white/20 bg-white/10 py-3 font-semibold" onClick={() => navigate('/games/cards')}>🃏 Main Card Clash</button>
             <p className="text-center">Pilih warna</p>
             <div className="flex gap-2">
               {COLORS.map((c) => (

@@ -1,0 +1,43 @@
+:root {
+  --bg-deep: #140b17;
+  --bg-mid: #211226;
+  --bg-glow: #3b2038;
+  --rose-gold: #f0c9b7;
+  --rose-gold-dim: rgba(240, 201, 183, 0.35);
+  --text-main: #fff7f4;
+  --text-muted: #c9b2bc;
+
+  /* High-contrast card colors */
+  --card-rose-1: #f05a7e;
+  --card-rose-2: #b52b4e;
+
+  --card-plum-1: #9b5de5;
+  --card-plum-2: #5a2c91;
+
+  --card-mint-1: #2ec4b6;
+  --card-mint-2: #157a71;
+
+  --card-gold-1: #f7c948;
+  --card-gold-2: #c48b13;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+.hidden {
+  display: none !important;
+}

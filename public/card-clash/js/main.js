@@ -26,7 +26,7 @@ function botCatch() {
   drawCards(state, 'p1', 2);
   state.stats.forgotLastCard = true;
   SoundFX.special();
-  showToast('Nana menangkapmu! Ambil 2 kartu');
+  showToast('Bot menangkapmu! Ambil 2 kartu');
   render();
 }
 
@@ -64,11 +64,38 @@ const els = {
   btnPassReady: document.getElementById('btn-pass-ready')
 };
 
-function getNames() {
-  return state.mode === 'bot'
-    ? { p1: 'Dio', p2: 'Nana (Bot)' }
-    : { p1: 'Dio', p2: 'Nana' };
+// Profil dari DIO SPACE; nilai ini dipakai kalau halaman dibuka sendiri.
+let profiles = { p1: { name: 'Kamu' }, p2: { name: 'Pasangan' } };
+const BOT = { name: 'Bot', emoji: '🤖' };
+const getProfile = id => (id === 'p2' && state.mode === 'bot' ? BOT : profiles[id]);
+const getNames = () => ({ p1: getProfile('p1').name, p2: getProfile('p2').name });
+
+function setAvatar(el, p) {
+  el.textContent = '';
+  el.classList.toggle('bordered', Boolean(p.border));
+  const face = document.createElement('span');
+  face.className = 'face';
+  if (p.photo) {
+    const img = document.createElement('img');
+    img.src = p.photo;
+    img.referrerPolicy = 'no-referrer';
+    face.appendChild(img);
+  } else face.textContent = p.emoji || p.name.slice(0, 1).toUpperCase();
+  el.appendChild(face);
+  if (p.border) {
+    const frame = document.createElement('img');
+    frame.className = 'frame';
+    frame.src = p.border;
+    frame.style.width = `${p.scale * 100}%`;
+    el.appendChild(frame);
+  }
 }
+
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data?.type !== 'profiles') return;
+  profiles = { p1: e.data.p1, p2: e.data.p2 };
+  render();
+});
 
 function render() {
   const names = getNames();
@@ -78,9 +105,10 @@ function render() {
   const isSelfTurn = state.currentTurn === self && !state.winner;
 
   els.selfName.textContent = names[self];
-  els.selfAvatar.textContent = self === 'p1' ? 'D' : 'N';
+  setAvatar(els.selfAvatar, getProfile(self));
   els.oppName.textContent = names[opp];
-  els.oppAvatar.textContent = opp === 'p1' ? 'D' : 'N';
+  setAvatar(els.oppAvatar, getProfile(opp));
+  document.getElementById('color-name').textContent = COLOR_NAME[state.activeColor];
 
   els.selfBadge.classList.toggle('active', isSelfTurn);
   els.oppBadge.classList.toggle('active', !isSelfTurn && !state.winner);
@@ -195,7 +223,7 @@ function runBotTurn() {
     const count = state.pendingDraw > 0 ? state.pendingDraw : 1;
     drawCards(state, 'p2', count);
     SoundFX.drawCard();
-    showToast(`Nana ambil ${count} kartu`);
+    showToast(`Bot ambil ${count} kartu`);
     state.pendingDraw = 0;
     state.currentTurn = 'p1';
     render();
@@ -217,7 +245,7 @@ function runBotTurn() {
   if (state.hands.p2.length === 1 && Math.random() < 0.7) {
     state.lastCardCalled.p2 = true;
     SoundFX.lastCard();
-    showToast('Nana teriak LAST CARD!');
+    showToast('Bot teriak LAST CARD!');
   }
 
   maybeAdvanceTurn();
@@ -244,7 +272,7 @@ document.querySelectorAll('.pick-btn').forEach(btn => {
     applyPlayCard(state, activePlayer, pendingWildCardId, color);
     pendingWildCardId = null;
     SoundFX.special();
-    showToast(`Warna diganti ke ${color.toUpperCase()}`);
+    showToast(`Warna diganti ke ${COLOR_NAME[color]}`);
     maybeAdvanceTurn();
   });
 });
@@ -290,3 +318,5 @@ els.btnPassReady.addEventListener('click', () => {
 });
 
 render();
+
+if (window.parent !== window) window.parent.postMessage('card-clash:ready', location.origin);

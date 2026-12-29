@@ -219,7 +219,7 @@ export default function Ludo({ account }: { account: Account }) {
     <div onPointerDown={unlock} onKeyDown={unlock} className="fixed inset-0 z-[55] overflow-y-auto text-white bg-linear-to-b from-[#1d1c3c] via-[#3a2d5c] to-[#6b4f80]" style={{ fontFamily: 'Fredoka, sans-serif' }}>
       <div className="mx-auto flex min-h-full w-full max-w-[28rem] flex-col gap-3 p-4">
         <header className="flex items-center gap-2">
-          <button type="button" aria-label="Keluar game" className={icon} onClick={() => navigate('/watch')}>💗</button>
+          <button type="button" aria-label="Keluar game" className={icon} onClick={() => navigate('/games')}>💗</button>
           <div className="flex-1 text-center">
             <p className="inline-block rounded-full border border-violet-300/70 px-3 text-xs text-[#ffc9a8]">✦ DIO SPACE</p>
             <h1 className="text-3xl font-bold text-[#ffeacb]">Ludo Bareng</h1>
@@ -231,7 +231,6 @@ export default function Ludo({ account }: { account: Account }) {
 
         {setup || !game ? (
           <div className="my-auto flex flex-col gap-4">
-            <button type="button" className="rounded-2xl border-2 border-white/20 bg-white/10 py-3 font-semibold" onClick={() => navigate('/games/cards')}>🃏 Main Card Clash</button>
             <p className="text-center">Pilih warna</p>
             <div className="flex gap-2">
               {COLORS.map((c) => (
@@ -245,7 +244,7 @@ export default function Ludo({ account }: { account: Account }) {
               <button type="button" aria-pressed={together} className={chip(together)} onClick={() => setTogether(!together)}>💞 {together ? 'Bareng pasangan' : 'Sendiri'}</button>
             </div>
             <button type="button" disabled={(!bots && !together) || !saved} onClick={start} className="rounded-full bg-[#f48ca8] py-3 text-lg font-semibold disabled:opacity-50">Mulai</button>
-            {together && <p className="text-center text-sm text-white/70">Pasanganmu buka Games juga untuk ikut.</p>}
+            {together && <p className="text-center text-sm text-white/70">Pasanganmu buka Games, lalu Ludo, untuk ikut.</p>}
             {game && <button type="button" className="underline" onClick={() => setSetup(false)}>Kembali ke permainan</button>}
           </div>
         ) : (

@@ -1,4 +1,5 @@
 import CardClash from './pages/CardClash'
+import Games from './pages/Games'
 import { loadTurn } from './lib/turn'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
@@ -109,9 +110,11 @@ export default function App() {
             : path === '/watch'
               ? <Ruangan account={account} />
               : path === '/games/cards'
-                ? <CardClash />
-                : path === '/games'
+                ? <CardClash account={account} />
+                : path === '/games/ludo'
                 ? <Ludo account={account} />
+                : path === '/games'
+                ? <Games />
                 : path === '/call'
                 ? <Call account={account} />
                 : path === '/memories'

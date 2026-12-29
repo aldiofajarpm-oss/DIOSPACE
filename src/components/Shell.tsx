@@ -5,6 +5,7 @@ import Avatar from './Avatar'
 const NAV = [
   { to: '/', icon: 'home', label: 'Home', short: 'Home' },
   { to: '/watch', icon: 'smart_display', label: 'Ruangan', short: 'Ruangan' },
+  { to: '/games', icon: 'sports_esports', label: 'Games', short: 'Games' },
   { to: '/messages', icon: 'chat_bubble', label: 'Messages', short: 'Messages' },
   { to: '/memories', icon: 'photo_library', label: 'Memories', short: 'Memories' },
   { to: '/settings', icon: 'settings', label: 'Settings', short: 'Settings' },

@@ -351,3 +351,11 @@
 /* Layar ganti giliran harus menutup penuh supaya kartu lawan tidak terlihat. */
 #pass-modal { background: #140b17; }
 .opp-mini-card { background: url(../img/back.webp) center / 100% 100%; }
+
+.active-color-ring { position: relative; }
+.color-name { position: absolute; top: 100%; margin-top: 4px; font-size: 11px; font-weight: 800; color: var(--text-main); }
+.avatar { position: relative; width: 40px; height: 40px; flex-shrink: 0; }
+.avatar.bordered { margin: 14px; }
+.avatar .face { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.avatar .face img { width: 100%; height: 100%; object-fit: cover; }
+.avatar .frame { position: absolute; left: 50%; top: 50%; max-width: none; transform: translate(-50%, -50%); pointer-events: none; }

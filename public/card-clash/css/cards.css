@@ -124,3 +124,6 @@
 .card-back, .opp-mini-card { background: url(../img/back.webp) center / 100% 100%; }
 .discard-slot .card { width: 96px; height: 132px; }
 .draw-btn span { background: rgba(20, 11, 23, 0.85); }
+
+.fly-card { position: fixed; z-index: 15; pointer-events: none; border-radius: 9px; background-size: 100% 100%; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55); }
+.player-hand, .player-hand .card { touch-action: pan-x; }

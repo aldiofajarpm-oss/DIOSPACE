@@ -34,3 +34,5 @@ const VALUE_LABEL = {
   wild: 'WILD',
   draw4: '+4'
 };
+
+const COLOR_NAME = { rose: 'Merah', plum: 'Ungu', mint: 'Hijau', gold: 'Kuning' };

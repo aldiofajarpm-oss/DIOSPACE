@@ -21,9 +21,29 @@ function tone(f: number, at = 0, dur = 0.1, type: OscillatorType = 'sine', to = 
   o.start(t)
   o.stop(t + dur)
 }
+// Benturan plastik/kayu: derau sangat pendek lewat filter, plus sedikit bunyi badan dadu.
+function clack(at: number, vol: number) {
+  if (muted || !ctx) return
+  const t = ctx.currentTime + at, len = Math.floor(ctx.sampleRate * .035)
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4
+  const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain()
+  src.buffer = buf
+  band.type = 'bandpass'
+  band.frequency.value = 2200 + Math.random() * 1400
+  band.Q.value = 1.4
+  g.gain.value = vol * 1.4
+  src.connect(band).connect(g).connect(ctx.destination)
+  src.start(t)
+  tone(330 + Math.random() * 120, at, .03, 'triangle', 180, vol * .2)
+}
 export const sfx = {
-  bounce: () => tone(240, 0, .06, 'square', 120, .1),
-  dice: () => [0, .08, .15, .23, .32, .43, .56].forEach((at) => tone(180 + Math.random() * 260, at, .045, 'square', 90, .12)),
+  bounce: () => clack(0, .5),
+  // Dikocok di tangan (rapat), lalu jatuh di meja (makin jarang dan pelan).
+  dice: () => {
+    [0, .05, .11, .15, .21, .27, .31, .38].forEach((at) => clack(at + Math.random() * .02, .25 + Math.random() * .2))
+    ;[[.52, .9], [.71, .6], [.84, .4], [.92, .25], [.97, .15]].forEach(([at, v]) => clack(at, v))
+  },
   six: () => [784, 1047, 1319].forEach((f, i) => tone(f, i * .08, .15, 'triangle')),
   step: (p: number) => tone(420 + (p % 8) * 45, 0, .09, 'triangle', 620 + (p % 8) * 45),
   out: () => tone(260, 0, .3, 'sine', 900),

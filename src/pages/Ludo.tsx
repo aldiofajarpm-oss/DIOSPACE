@@ -38,20 +38,30 @@ function spot(color: Color, i: number, p: number) {
   return { c, r, x: pct(AXIS[c]), y: pct(AXIS_Y[r]) }
 }
 
-// Arah dari petak sebelumnya ke petak sekarang (returning = sedang mundur ke markas).
-function facing(color: Color, i: number, p: number, returning: boolean) {
-  if (p < 0) return 'depan'
-  const to = spot(color, i, p), from = spot(color, i, returning ? p + 1 : p - 1)
-  if (from.c < 0) return 'depan'
-  return to.c > from.c ? 'kanan' : to.c < from.c ? 'kiri' : to.r > from.r ? 'depan' : 'belakang'
+// Putar posisi searah jarum jam sebanyak turn x 90 derajat.
+function turned<T extends { x: number; y: number }>(s: T, turn: number): T {
+  let { x, y } = s
+  for (let k = 0; k < turn; k++) [x, y] = [100 - y, x]
+  return { ...s, x, y }
 }
 
-function Board({ game, pieces, burst, can, onPick }: { game: Game; pieces: Game['pieces']; burst: Burst | null; can: number[]; onPick: (i: number) => void }) {
-  const tokens = COLORS.filter((c) => game.players[c]).flatMap((color) => pieces[color].map((p, i) => ({ color, i, p, ...spot(color, i, p) })))
-  const at = burst && spot(burst.color, burst.i, burst.p)
+// Arah dari petak sebelumnya ke petak sekarang (returning = sedang mundur ke markas).
+function facing(color: Color, i: number, p: number, returning: boolean, turn: number) {
+  if (p < 0) return 'depan'
+  const to = turned(spot(color, i, p), turn), from = turned(spot(color, i, returning ? p + 1 : p - 1), turn)
+  if (from.c < 0) return 'depan'
+  return to.x - from.x > 1 ? 'kanan' : from.x - to.x > 1 ? 'kiri' : to.y > from.y ? 'depan' : 'belakang'
+}
+
+function Board({ turn, game, pieces, burst, can, onPick }: { turn: number; game: Game; pieces: Game['pieces']; burst: Burst | null; can: number[]; onPick: (i: number) => void }) {
+  const tokens = COLORS.filter((c) => game.players[c]).flatMap((color) => pieces[color].map((p, i) => ({ color, i, p, ...turned(spot(color, i, p), turn) })))
+  const at = burst && turned(spot(burst.color, burst.i, burst.p), turn)
+  const board = { src: '/ludo/ludo_board_pastel_1024.png', srcSet: '/ludo/ludo_board_pastel_512.png 512w, /ludo/ludo_board_pastel_1024.png 1024w', sizes: '(max-width: 448px) 100vw, 448px', alt: '', draggable: false }
   return (
     <div className="relative aspect-square w-full select-none" role="group" aria-label="Papan Ludo">
-      <img src="/ludo/ludo_board_pastel_1024.png" srcSet="/ludo/ludo_board_pastel_512.png 512w, /ludo/ludo_board_pastel_1024.png 1024w" sizes="(max-width: 448px) 100vw, 448px" alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+      <img {...board} className="absolute inset-0 h-full w-full" style={{ transform: `rotate(${turn * 90}deg)` }} />
+      {/* Hati di tengah tetap tegak walau papan diputar. */}
+      <img {...board} className="absolute inset-0 h-full w-full" style={{ clipPath: 'inset(42%)' }} />
       {tokens.map((t) => {
         const active = t.color === game.turn && can.includes(t.i)
         const same = tokens.filter((o) => o.x === t.x && o.y === t.y)
@@ -64,7 +74,7 @@ function Board({ game, pieces, burst, can, onPick }: { game: Game; pieces: Game[
             style={{ left: `${t.x + shift}%`, top: `${t.y}%`, zIndex: Math.round(t.y) + (active ? 100 : 0), transition: 'left .22s, top .22s' }}>
             {active && <span className="absolute inset-x-[8%] bottom-[-4%] h-[40%] animate-pulse rounded-[50%] border-2 border-white bg-white/60" />}
             <span key={t.p} className="ludo-hop relative block h-full w-full">
-              <img src={sprite(t.color, facing(t.color, t.i, t.p, returning))} alt="" draggable={false} className="h-full w-full" style={{ filter: 'drop-shadow(0 3px 2px rgb(30 20 60 / .45))' }} />
+              <img src={sprite(t.color, facing(t.color, t.i, t.p, returning, turn))} alt="" draggable={false} className="h-full w-full" style={{ filter: 'drop-shadow(0 3px 2px rgb(30 20 60 / .45))' }} />
             </span>
           </button>
         )
@@ -182,26 +192,28 @@ export default function Ludo({ account }: { account: Account }) {
   }
 
   const label = (c: Color) => game!.players[c] === me ? account.me.display_name || 'Kamu' : game!.players[c] === 'bot' ? `Bot ${HUE[c].name}` : partner.display_name || 'Pasangan'
-  function card(c: Color): ReactNode {
-    const turn = game!.turn === c
+  // corner: 0 kiri atas, 1 kanan atas, 2 kanan bawah, 3 kiri bawah. Warnaku selalu di kiri bawah.
+  const mineColor = game && COLORS.find((c) => game.players[c] === me)
+  const turnBoard = mineColor ? (3 - COLORS.indexOf(mineColor) + 4) % 4 : 0
+  function card(corner: number): ReactNode {
+    const c = COLORS[(corner - turnBoard + 4) % 4]
+    if (!game!.players[c]) return <div key={c} />
+    const turn = game!.turn === c, right = corner === 1 || corner === 2
     const stats = game!.stats?.[playerKey(game!.players, c)]
     const wins = stats?.wins ?? 0
     return (
-      <div key={c} className="flex min-w-0 items-center gap-2 rounded-2xl bg-white/10 border-2 px-3 py-2" style={{ borderColor: turn ? HUE[c].main : 'transparent' }}>
+      <div key={c} className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-xl border-2 px-1.5 py-0.5 ${right ? 'flex-row-reverse justify-self-end' : 'justify-self-start'} ${turn ? 'bg-white/20' : 'bg-white/10'}`} style={{ borderColor: turn ? HUE[c].main : 'transparent' }}>
         {game!.players[c] === 'bot'
-          ? <img src={sprite(c)} alt="" className="w-10 h-10 shrink-0 rounded-full bg-white/90" />
-          : <span className="flex w-20 h-20 shrink-0 items-center justify-center"><Avatar profile={game!.players[c] === me ? account.me : partner} className="w-9 h-9" /></span>}
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-1 font-semibold text-[#ffeacb]"><span className="max-w-full truncate">{label(c)}</span>{game!.players[c] !== 'bot' && <Badges stats={stats} />}<span className="text-pink-300">♥{game!.pieces[c].filter((p) => p === FINISH).length}</span></p>
-          {wins >= 3 && <p className="text-sm font-bold text-orange-300">🔥{wins}x Win</p>}
-          <p className="truncate text-xs text-white/70">{turn ? (mine ? 'Giliranmu' : `Awas, giliran ${label(c)}!`) : 'Menunggu'}</p>
-        </div>
+          ? <img src={sprite(c)} alt="" className="h-7 w-7 shrink-0 rounded-full bg-white/90" />
+          : <span className="flex h-10 w-10 shrink-0 items-center justify-center"><Avatar profile={game!.players[c] === me ? account.me : partner} className="w-6 h-6" /></span>}
+        <p className="flex min-w-0 items-center gap-1 text-xs font-semibold text-[#ffeacb]">
+          <span className="truncate">{label(c)}</span>{game!.players[c] !== 'bot' && <Badges stats={stats} />}<span className="text-pink-300">♥{game!.pieces[c].filter((p) => p === FINISH).length}</span>{wins >= 3 && <span className="text-orange-300">🔥{wins}</span>}
+        </p>
       </div>
     )
   }
   const icon = 'w-11 h-11 rounded-full bg-white/10 border border-white/20 flex items-center justify-center'
   const chip = (on: boolean) => `flex-1 rounded-2xl border-2 px-3 py-3 ${on ? 'border-pink-300 bg-white/15' : 'border-white/15'}`
-  const mineColor = game && COLORS.find((c) => game.players[c] === me)
 
   return (
     <div onPointerDown={unlock} onKeyDown={unlock} className="fixed inset-0 z-[55] overflow-y-auto text-white bg-linear-to-b from-[#1d1c3c] via-[#3a2d5c] to-[#6b4f80]" style={{ fontFamily: 'Fredoka, sans-serif' }}>
@@ -237,17 +249,16 @@ export default function Ludo({ account }: { account: Account }) {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2 [&>*:only-child]:col-span-2">{COLORS.filter((c) => game.players[c] && c !== mineColor).map(card)}</div>
-            <Board game={game} pieces={fx.pieces!} burst={fx.burst} can={mine && !fx.busy ? can : []} onPick={(i) => commit(move(game, i))} />
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">{mineColor && card(mineColor)}</div>
-              <div className="flex flex-col items-center gap-2">
+            <div className="grid grid-cols-2 items-center gap-2">{[0, 1].map(card)}</div>
+            <Board turn={turnBoard} game={game} pieces={fx.pieces!} burst={fx.burst} can={mine && !fx.busy ? can : []} onPick={(i) => commit(move(game, i))} />
+            <div className="grid grid-cols-2 items-center gap-2">{[3, 2].map(card)}</div>
+            <p role="status" className="text-center text-sm text-white/80">{game.winner ? '' : mine ? 'Giliranmu' : `Awas, giliran ${label(game.turn)}!`}</p>
+            <div className="flex flex-col items-center gap-2">
                 <ThrowDice rolling={fx.rolling} remote={die} onRoll={rollDice} send={(m) => send({ die: m })}
                   canThrow={mine && !fx.busy && game.dice === null && !game.winner}><Dice n={fx.face} /></ThrowDice>
                 <button type="button" disabled={!mine || fx.busy || game.dice !== null || Boolean(game.winner)} onClick={rollDice}
                   className="rounded-full bg-[#f48ca8] px-5 py-2 font-semibold shadow-lg disabled:opacity-50">🎲 Kocok Dadu</button>
               </div>
-            </div>
             {fx.won && Array.from({ length: 36 }, (_, k) => <span key={k} aria-hidden="true" className="ludo-confetti pointer-events-none fixed top-0 h-3 w-2" style={{ left: `${(k * 37) % 100}%`, background: HUE[COLORS[k % 4]].main, animationDelay: `${(k % 12) * -0.22}s` }} />)}
             {fx.won && game.winner && <p role="status" className="text-center text-xl font-bold">🎉 {label(game.winner)} menang!</p>}
             <div className="mt-auto flex justify-center gap-2">

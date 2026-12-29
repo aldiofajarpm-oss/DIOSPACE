@@ -1,0 +1,92 @@
+/* Efek serangan Card Clash. Hanya menganimasikan transform & opacity supaya mulus di HP. */
+.fx-layer { position: fixed; inset: 0; z-index: 18; pointer-events: none; overflow: hidden; }
+.fx-layer > .fx { position: absolute; inset: 0; animation: fxOut var(--dur) linear both; }
+.fx i, .fx .fx-center { position: absolute; left: var(--x); top: var(--y); display: block; }
+.fx .fx-center { width: 0; height: 0; }
+@keyframes fxOut { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+
+.fx-dim { position: absolute; inset: 0; background: radial-gradient(circle at var(--x) var(--y), transparent 0 12%, rgba(20, 11, 23, .78) 70%); animation: fxFade .15s ease-out both; }
+@keyframes fxFade { from { opacity: 0; } }
+.fx-flash { position: absolute; inset: 0; background: radial-gradient(circle at var(--x) var(--y), #fff 0, var(--flash) 35%, transparent 80%); animation: fxFlash .38s ease-out both; }
+@keyframes fxFlash { 0% { opacity: 0; } 18% { opacity: .95; } 100% { opacity: 0; } }
+
+/* Sinar & garis kecepatan */
+.fx i.fx-rays { width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax; border-radius: 50%;
+  background: repeating-conic-gradient(var(--ray) 0 2.5deg, transparent 2.5deg 11deg, var(--ray) 11deg 12deg, transparent 12deg 23deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 6%, #000 14%, transparent 55%);
+  mask: radial-gradient(circle, transparent 0 6%, #000 14%, transparent 55%);
+  animation: fxRays var(--dur) ease-out both; }
+@keyframes fxRays { 0% { transform: scale(.2) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(1.1) rotate(16deg); opacity: 0; } }
+
+/* Gelombang kejut */
+.fx i.fx-wave { width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 7px solid var(--ring);
+  box-shadow: 0 0 34px 8px var(--glow), inset 0 0 44px 10px var(--glow);
+  animation: fxWave .75s cubic-bezier(.1,.7,.3,1) var(--d, 0s) both; }
+@keyframes fxWave { 0% { transform: scaleX(.05) scaleY(.04); opacity: 1; } 100% { transform: scaleX(1.75) scaleY(1.25); opacity: 0; } }
+
+.fx i.fx-core { width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 8%, var(--core) 28%, var(--glow) 48%, transparent 70%);
+  animation: fxCore var(--dur) ease-out both; }
+@keyframes fxCore { 0% { transform: scale(.1); } 14% { transform: scale(1.5); opacity: 1; } 45% { transform: scale(1); opacity: .7; } 100% { transform: scale(.8); opacity: 0; } }
+
+/* Bara & serpihan: arah diisi dari JS */
+.fx i.fx-bit { width: var(--w); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2); background: var(--c);
+  animation: fxBit var(--t) cubic-bezier(.12,.75,.3,1) var(--d) both; }
+.fx i.fx-spark { border-radius: 99px; }
+.fx i.fx-shard { clip-path: polygon(50% 0, 100% 75%, 15% 100%); }
+@keyframes fxBit { 0% { transform: translate(0, 0) rotate(var(--a)) scale(1.3); opacity: 0; } 8% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--a) + var(--spin))) scale(.35); opacity: 0; } }
+
+.fx-bolts { position: absolute; left: var(--x); top: var(--y); width: 340px; height: 340px; margin: -170px 0 0 -170px; overflow: visible; animation: fxBolt var(--dur) steps(1) both; }
+.fx-bolts path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+@keyframes fxBolt { 0% { opacity: 0; } 12%, 30%, 52%, 70% { opacity: 1; } 24%, 44%, 63% { opacity: .15; transform: rotate(23deg); } 84% { opacity: 0; } }
+
+.fx i.fx-smoke { width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; background: radial-gradient(circle, rgba(110, 76, 112, .6), transparent 68%); animation: fxSmoke var(--dur) ease-out both; }
+@keyframes fxSmoke { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.7); opacity: 0; } }
+
+/* Angka +2 / +4 membanting ke meja */
+.fx-num { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
+.fx-num b { display: block; font: italic 900 clamp(108px, 34vw, 156px)/1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -4px;
+  padding: 0 14px; background: linear-gradient(180deg, #fffaf4 8%, #f0c9b7 42%, #f05a7e 78%, #9b2f68);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 0 #5a1f45) drop-shadow(0 6px 0 #2a0d28) drop-shadow(0 0 18px rgba(240, 150, 130, .9)); }
+.fx-num small { display: block; text-align: center; font-size: 13px; font-weight: 900; letter-spacing: 3px; color: #fff; text-shadow: 0 0 8px #f05a7e, 0 2px 3px #000; }
+.fx-num > span { display: block; animation: fxSlam .46s cubic-bezier(.5,0,.8,.4) both; }
+@keyframes fxSlam { 0% { transform: scale(4.2) rotate(-18deg); opacity: 0; } 30% { opacity: 1; } 56% { transform: scale(.82) rotate(-6deg); animation-timing-function: ease-out; }
+  76% { transform: scale(1.14) rotate(-6deg); } 100% { transform: scale(1) rotate(-6deg); } }
+
+/* Segel STOP neon ungu */
+.fx-seal { position: absolute; transform: translate(-50%, -50%); }
+.fx-seal > span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 176px; height: 176px; border-radius: 50%;
+  border: 6px solid #d9a8ff; outline: 2px dashed #b66cff; outline-offset: 7px; background: rgba(40, 10, 62, .86); color: #fff;
+  box-shadow: 0 0 14px #b66cff, 0 0 42px #8b3fe0, inset 0 0 26px #9b5de5;
+  animation: fxStamp .38s cubic-bezier(.4,0,.7,.3) both; }
+.fx-seal b { font-size: 42px; font-weight: 900; letter-spacing: 3px; line-height: 1.05; text-shadow: 0 0 6px #fff, 0 0 16px #b66cff, 0 0 30px #b66cff; }
+.fx-seal svg { width: 62px; height: 62px; filter: drop-shadow(0 0 7px #b66cff); }
+.fx-seal small { font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #f0c9b7; }
+@keyframes fxStamp { 0% { transform: scale(3) rotate(24deg); opacity: 0; } 45% { opacity: 1; } 70% { transform: scale(.86) rotate(-12deg); } 100% { transform: scale(1) rotate(-9deg); } }
+
+.fx i.fx-swirl { width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%;
+  background: conic-gradient(transparent, rgba(182, 108, 255, .75), transparent 30%, rgba(155, 93, 229, .6) 50%, transparent 70%, rgba(240, 201, 183, .35), transparent);
+  -webkit-mask: radial-gradient(circle, transparent 0 24%, #000 38%, transparent 70%); mask: radial-gradient(circle, transparent 0 24%, #000 38%, transparent 70%);
+  animation: fxSwirl var(--dur) ease-out both; }
+@keyframes fxSwirl { 0% { transform: rotate(0) scale(.3); opacity: 0; } 20% { opacity: 1; } 100% { transform: rotate(260deg) scale(1.15); opacity: 0; } }
+
+/* Slot GIF */
+.fx-gif { position: fixed; z-index: 19; left: 50%; width: min(100vw, 480px); transform: translate(-50%, -50%); pointer-events: none;
+  -webkit-mask: radial-gradient(closest-side, #000 65%, transparent); mask: radial-gradient(closest-side, #000 65%, transparent); }
+
+/* Getar layar */
+.shake-heavy { animation: shakeHeavy .55s linear; }
+.shake-light { animation: shakeLight .28s linear; }
+@keyframes shakeHeavy { 0%, 100% { transform: none; } 10% { transform: translate(-14px, 9px) rotate(-1.6deg); } 22% { transform: translate(13px, -10px) rotate(1.4deg); }
+  34% { transform: translate(-11px, -6px) rotate(-1deg); } 46% { transform: translate(9px, 7px) rotate(.9deg); } 60% { transform: translate(-7px, 3px); } 74% { transform: translate(5px, -3px); } 88% { transform: translate(-2px, 1px); } }
+@keyframes shakeLight { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+
+/* Pengguna yang mematikan animasi: tanpa getar & kilatan */
+@media (prefers-reduced-motion: reduce) {
+  .shake-heavy, .shake-light { animation: none; }
+  .fx-flash, .fx-rays, .fx-wave, .fx-bit, .fx-bolts, .fx-swirl { display: none !important; }
+  .fx-num > span, .fx-seal > span { animation: fxFade .2s both; }
+  .fx-num > span { transform: rotate(-6deg); }
+}

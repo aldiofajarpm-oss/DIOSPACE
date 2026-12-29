@@ -25,7 +25,7 @@ render = function () {
   // Posisi kartu di tangan diambil sebelum layar digambar ulang.
   const inHand = played && els.playerHand.querySelector(`[data-id="${top.id}"]`);
   const from = played && rect(inHand || els.oppHand);
-  if (fresh) document.querySelectorAll('.fly-card').forEach(el => el.remove());
+  if (fresh) { document.querySelectorAll('.fly-card').forEach(el => el.remove()); FX.clear(); }
 
   baseRender();
 
@@ -36,6 +36,7 @@ render = function () {
     card.style.visibility = 'hidden';
     flyCard(start, size, card.style.backgroundImage);
     setTimeout(() => { card.style.visibility = ''; }, 420);
+    FX.play(top.value, state.pendingDraw);
   }
   for (const id of ['p1', 'p2']) {
     const added = state.hands[id].length - (fresh ? 0 : seen[id]);

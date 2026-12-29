@@ -348,8 +348,6 @@
   cursor: pointer;
 }
 
-/* Layar ganti giliran harus menutup penuh supaya kartu lawan tidak terlihat. */
-#pass-modal { background: #140b17; }
 .opp-mini-card { background: url(../img/back.webp) center / 100% 100%; }
 
 .active-color-ring { position: relative; }

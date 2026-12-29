@@ -5,19 +5,17 @@ let timers = [];
 // Semua jeda dicatat supaya bisa dibatalkan saat restart / ganti mode.
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
 function resetGame(mode) {
-  timers.forEach(clearTimeout);
-  timers = [];
+  clearTimers();
+  Online.stop();
   state = createInitialState(mode);
   viewerPlayer = 'p1';
   pendingWildCardId = null;
-  ['wildModal', 'winModal', 'passModal'].forEach(k => els[k].classList.add('hidden'));
+  ['wildModal', 'winModal'].forEach(k => els[k].classList.add('hidden'));
   render();
-}
-
-function showCurtain() {
-  els.passText.textContent = `Serahkan HP ke ${getNames()[state.currentTurn]}`;
-  els.passModal.classList.remove('hidden');
+  if (mode === 'online') Online.start();
 }
 
 // Bot menangkap kalau kamu telat teriak.
@@ -59,15 +57,20 @@ const els = {
   winSubtitle: document.getElementById('win-subtitle'),
   achievementList: document.getElementById('achievement-list'),
   btnPlayAgain: document.getElementById('btn-play-again'),
-  passModal: document.getElementById('pass-modal'),
-  passText: document.getElementById('pass-text'),
-  btnPassReady: document.getElementById('btn-pass-ready')
+  netModal: document.getElementById('net-modal'),
+  netText: document.getElementById('net-text'),
+  btnNetBot: document.getElementById('btn-net-bot'),
+  btnNetBack: document.getElementById('btn-net-back')
 };
 
 // Profil dari DIO SPACE; nilai ini dipakai kalau halaman dibuka sendiri.
 let profiles = { p1: { name: 'Kamu' }, p2: { name: 'Pasangan' } };
 const BOT = { name: 'Bot', emoji: '🤖' };
-const getProfile = id => (id === 'p2' && state.mode === 'bot' ? BOT : profiles[id]);
+// profiles.p1 selalu pemilik HP ini; di mode Online pemilik HP bisa duduk sebagai p2.
+const getProfile = id => {
+  if (state.mode === 'bot') return id === 'p2' ? BOT : profiles.p1;
+  return id === viewerPlayer ? profiles.p1 : profiles.p2;
+};
 const getNames = () => ({ p1: getProfile('p1').name, p2: getProfile('p2').name });
 
 function setAvatar(el, p) {
@@ -92,8 +95,11 @@ function setAvatar(el, p) {
 }
 
 window.addEventListener('message', e => {
-  if (e.origin !== location.origin || e.data?.type !== 'profiles') return;
+  if (e.origin !== location.origin) return;
+  if (e.data?.type === 'net') return Online.receive(e.data.payload);
+  if (e.data?.type !== 'profiles') return;
   profiles = { p1: e.data.p1, p2: e.data.p2 };
+  Online.setIds(e.data.ids);
   render();
 });
 
@@ -158,7 +164,7 @@ function render() {
   const canCatch = oppLen === 1 && !state.lastCardCalled[opp] && !state.winner;
   els.btnCatch.classList.toggle('hidden', !canCatch);
 
-  els.btnMode.textContent = state.mode === 'bot' ? 'Bot Mode' : 'Pass & Play';
+  els.btnMode.textContent = state.mode === 'bot' ? 'Bot Mode' : 'Online';
 }
 
 function showWinModal() {
@@ -177,22 +183,19 @@ function showWinModal() {
 }
 
 function maybeAdvanceTurn() {
+  render(); // gambar dulu supaya durasi efek serangan sudah diketahui
+  const wait = FX.remaining();
+
   if (state.winner) {
-    render();
-    showWinModal();
+    if (wait) later(showWinModal, wait);
+    else showWinModal();
     return;
   }
 
-  if (state.mode === 'pass' && state.currentTurn !== viewerPlayer) {
-    // Kalau tinggal 1 kartu, beri 2,5 detik untuk menekan LAST CARD sebelum layar ditutup.
-    const needCall = state.hands[viewerPlayer].length === 1 && !state.lastCardCalled[viewerPlayer];
-    if (needCall) later(showCurtain, 2500);
-    else showCurtain();
-  } else if (state.mode === 'bot') {
-    if (state.hands.p1.length === 1 && !state.lastCardCalled.p1 && Math.random() < 0.75) later(botCatch, 2200);
-    if (state.currentTurn === 'p2') later(runBotTurn, 850);
+  if (state.mode === 'bot') {
+    if (state.hands.p1.length === 1 && !state.lastCardCalled.p1 && Math.random() < 0.75) later(botCatch, 2200 + wait);
+    if (state.currentTurn === 'p2') later(runBotTurn, 850 + wait);
   }
-  render();
 }
 
 function onPlayerCardClick(card) {
@@ -201,8 +204,8 @@ function onPlayerCardClick(card) {
     els.wildModal.classList.remove('hidden');
     return;
   }
-  const activePlayer = state.mode === 'bot' ? 'p1' : viewerPlayer;
-  const res = applyPlayCard(state, activePlayer, card.id);
+  if (state.mode === 'online') return Online.act({ type: 'play', id: card.id });
+  const res = applyPlayCard(state, 'p1', card.id);
   if (!res.ok) return;
 
   if (SPECIAL_VALUES.includes(card.value)) SoundFX.special();
@@ -254,6 +257,7 @@ function runBotTurn() {
 els.drawPile.addEventListener('click', () => {
   const self = state.mode === 'bot' ? 'p1' : viewerPlayer;
   if (state.winner || state.currentTurn !== self) return;
+  if (state.mode === 'online') return Online.act({ type: 'draw' });
   const count = state.pendingDraw > 0 ? state.pendingDraw : 1;
   drawCards(state, self, count);
   SoundFX.drawCard();
@@ -268,8 +272,12 @@ document.querySelectorAll('.pick-btn').forEach(btn => {
     const color = btn.dataset.color;
     els.wildModal.classList.add('hidden');
     if (!pendingWildCardId) return;
-    const activePlayer = state.mode === 'bot' ? 'p1' : viewerPlayer;
-    applyPlayCard(state, activePlayer, pendingWildCardId, color);
+    if (state.mode === 'online') {
+      Online.act({ type: 'play', id: pendingWildCardId, color });
+      pendingWildCardId = null;
+      return;
+    }
+    applyPlayCard(state, 'p1', pendingWildCardId, color);
     pendingWildCardId = null;
     SoundFX.special();
     showToast(`Warna diganti ke ${COLOR_NAME[color]}`);
@@ -278,6 +286,7 @@ document.querySelectorAll('.pick-btn').forEach(btn => {
 });
 
 els.btnLastCard.addEventListener('click', () => {
+  if (state.mode === 'online') return Online.act({ type: 'call' });
   const self = state.mode === 'bot' ? 'p1' : viewerPlayer;
   state.lastCardCalled[self] = true;
   SoundFX.lastCard();
@@ -286,6 +295,7 @@ els.btnLastCard.addEventListener('click', () => {
 });
 
 els.btnCatch.addEventListener('click', () => {
+  if (state.mode === 'online') return Online.act({ type: 'catch' });
   const self = state.mode === 'bot' ? 'p1' : viewerPlayer;
   const opp = self === 'p1' ? 'p2' : 'p1';
   if (state.hands[opp].length === 1 && !state.lastCardCalled[opp]) {
@@ -297,25 +307,31 @@ els.btnCatch.addEventListener('click', () => {
   }
 });
 
-els.btnMode.addEventListener('click', () => resetGame(state.mode === 'bot' ? 'pass' : 'bot'));
+els.btnMode.addEventListener('click', () => resetGame(state.mode === 'bot' ? 'online' : 'bot'));
+// Online butuh halaman DIO SPACE; kalau dibuka sendiri, tombolnya disembunyikan.
+if (window.parent === window) els.btnMode.classList.add('hidden');
 
 els.btnMute.addEventListener('click', () => {
   const isMuted = SoundFX.toggleMute();
   els.btnMute.textContent = isMuted ? '🔇' : '🔊';
 });
 
-els.btnRestart.addEventListener('click', () => resetGame(state.mode));
-els.btnPlayAgain.addEventListener('click', () => resetGame(state.mode));
-document.getElementById('btn-back').addEventListener('click', () => {
+function restart() {
+  if (state.mode === 'online') return Online.act({ type: 'restart' });
+  resetGame(state.mode);
+}
+els.btnRestart.addEventListener('click', () => {
+  if (state.mode === 'online' && !state.winner && !confirm('Ulang permainan untuk kalian berdua?')) return;
+  restart();
+});
+els.btnPlayAgain.addEventListener('click', restart);
+function goBack() {
   if (window.parent !== window) window.parent.postMessage('card-clash:back', location.origin);
   else location.href = '/games';
-});
-
-els.btnPassReady.addEventListener('click', () => {
-  viewerPlayer = state.currentTurn;
-  els.passModal.classList.add('hidden');
-  render();
-});
+}
+document.getElementById('btn-back').addEventListener('click', goBack);
+els.btnNetBack.addEventListener('click', goBack);
+els.btnNetBot.addEventListener('click', () => resetGame('bot'));
 
 render();
 

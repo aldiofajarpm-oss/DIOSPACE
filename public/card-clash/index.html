@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/cards.css" />
   <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/fx.css" />
 </head>
 <body>
   <div id="app" class="table-bg">
@@ -83,6 +84,10 @@
     </section>
   </div>
 
+  <!-- Slot GIF efek (opsional). Muncul 1,2 detik di tengah meja kalau file ada di assets/. -->
+  <img id="fx-gif-plus4" class="fx-gif" src="assets/fx-plus4.gif" alt="" hidden />
+  <img id="fx-gif-stop" class="fx-gif" src="assets/fx-stop.gif" alt="" hidden />
+
   <!-- Wild Color Picker Modal -->
   <div id="wild-modal" class="modal hidden">
     <div class="modal-card">
@@ -107,12 +112,13 @@
     </div>
   </div>
 
-  <!-- Pass & Play Curtain -->
-  <div id="pass-modal" class="modal hidden">
+  <!-- Mode Online: menunggu / terputus -->
+  <div id="net-modal" class="modal hidden">
     <div class="modal-card">
-      <h3>Ganti Giliran</h3>
-      <p id="pass-text">Serahkan HP ke pemain berikutnya</p>
-      <button id="btn-pass-ready" class="primary-btn">Aku Siap</button>
+      <h3>Mabar Online</h3>
+      <p id="net-text" class="win-sub"></p>
+      <button id="btn-net-bot" class="primary-btn">Lawan Bot dulu</button>
+      <button id="btn-net-back" class="pill-btn" style="margin-top:10px">Kembali ke Games</button>
     </div>
   </div>
 
@@ -120,6 +126,8 @@
   <script src="js/audio.js"></script>
   <script src="js/game-logic.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/online.js"></script>
   <script src="js/main.js"></script>
   <script src="js/anim.js"></script>
 </body>

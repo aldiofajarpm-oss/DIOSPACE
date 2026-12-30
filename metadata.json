@@ -1,0 +1,6 @@
+{
+  "name": "BONMANCHE — People & Attendance",
+  "description": "Restaurant employee attendance system with rotating single-use digital QR identity cards, outlet tablet scanner, geofencing, shift planner, and two-role Admin/Employee access control.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
